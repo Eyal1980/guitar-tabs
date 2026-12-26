@@ -129,7 +129,7 @@ a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-dec
 <div class="r"><button id="go">השמעה</button><button id="loop" aria-pressed="false">לופ</button><button id="met" aria-pressed="false">מטרונום</button></div>
 <div class="r"><button class="sq" id="slow" aria-label="האטה">−</button><input type="range" id="speed" min="25" max="150" step="5" value="100" aria-label="מהירות"><button class="sq" id="fast" aria-label="האצה">+</button><output id="sp">100%</output></div>
 <div class="r e"><button id="ra">התחלה כאן</button><button id="rb">סיום כאן</button><button id="rx">הכול</button><span id="clip" role="status"></span></div>
-<div class="r e"><label>טמפו<input type="number" id="bpm" min="30" max="260" inputmode="numeric"></label><label>עמודה<select id="div" aria-label="משך כל עמודה"><option value="8">שמינית</option><option value="16">חלק 16</option></select></label></div>
+<div class="r e"><label>טמפו<input type="number" id="bpm" min="30" max="260" inputmode="numeric"></label><button id="tap" title="הקשות בקצב השיר קובעות את הטמפו">הקשת קצב</button><label>עמודה<select id="div" dir="ltr" aria-label="משך כל עמודה"><option value="8">1/8</option><option value="16">1/16</option></select></label></div>
 <button id="lk" class="e" hidden>שליחת הקטע בוואטסאפ</button>
 </div>
 <div class="nav" id="nav"></div>
@@ -337,7 +337,16 @@ function retime(f){stop();const was=N(),has=T.secs.some(s=>s.cols.some(k=>k.n.so
   if(!has)edit(()=>{f();R=null;T.secs.forEach(s=>s.cols=bars(N(),2));cur={s:0,c:0,r:cur.r}},1);
   else{edit(f);if(N()!==was)toast('לסדר מחדש את קווי התיבה לפי המשקל?',rebar,'סידור')}}
 $('meter').onchange=()=>{const v=$('meter').value;retime(()=>{T.meter=v})};
-$('div').onchange=()=>{const v=+$('div').value;retime(()=>{T.div=v})};
+// the switch keeps the music as it sounds: sixteenths open a free column after every note, eighths close them again
+$('div').onchange=()=>{const v=+$('div').value;stop();const has=T.secs.some(s=>s.cols.some(k=>k.n.some(Boolean)||k.ch||k.ly));
+  if(!has)return retime(()=>{T.div=v});
+  if(v===16)return edit(()=>{T.div=16;cur.c=0;for(const s of T.secs)s.cols=s.cols.flatMap(k=>timed(k)?[k,col()]:[k])},1);
+  const spare=new Set;let ok=true;for(const s of T.secs){let i=0;for(const k of s.cols){if(k.bar){i=0;continue}if(!timed(k))continue;if(i++%2){spare.add(k);if(filled(k))ok=false}}}
+  if(!ok){$('div').value=16;return toast('יש בטאב תווים בחלקי 16, ולכן אי אפשר לעבור לשמיניות')}
+  edit(()=>{T.div=8;cur.c=0;for(const s of T.secs)s.cols=s.cols.filter(k=>!spare.has(k))},1)};
+let taps=[];$('tap').onclick=()=>{const t=performance.now();if(t-taps.at(-1)>2000)taps=[];taps.push(t);if(taps.length>8)taps.shift();
+  if(taps.length<3)return;const v=Math.max(30,Math.min(260,Math.round(60000*(taps.length-1)/(t-taps[0]))));if(v===(T.bpm||90))return;
+  $('bpm').value=v;taps.length===3||!undo.length?edit(()=>{T.bpm=v}):(T.bpm=v,touch())};
 $('bpm').onchange=()=>{const v=Math.max(30,Math.min(260,Math.round(+$('bpm').value)||90));$('bpm').value=v;edit(()=>{T.bpm=v})};
 $('capo').onchange=()=>{const v=+$('capo').value;edit(()=>{T.capo=v})};
 $('add').onclick=()=>{edit(()=>{T.secs.push({label:'',cols:bars(N(),2)});cur={s:T.secs.length-1,c:0,r:cur.r}},1);go(cur.s,0,cur.r);$('label'+cur.s).focus()};
@@ -492,7 +501,7 @@ function tick(){
       if(v==='x')return ring(r,OPEN[T.tuning][r]+(+T.capo||0),t,.35,1);
       const m=OPEN[T.tuning][r]+(+T.capo||0)+ +v;
       if(hold&&/[b\/\\]/.test(go)){hold.src.playbackRate.cancelScheduledValues(t);hold.src.playbackRate.setValueAtTime(hold.rate*2**((hold.at-hold.base)/12),Math.max(ac.currentTime,t-d*.4));hold.src.playbackRate.linearRampToValueAtTime(hold.rate*2**((m-hold.base)/12),t);hold.at=m;return}
-      ring(r,m,t,/[hp]/.test(go)?.45:.7)});
+      ring(r,m,t,(/[hp]/.test(go)?.5:.7)*(e.i===0?1.1:e.i%u===0?1:.82))});
     e.post.forEach((v,r)=>{const h=P.v[r];if(!h)return;const f=h.rate*2**((h.at-h.base)/12),nx=P.q[P.i+1]?.n[r];
       if(v==='~')for(let j=1;j<=8;j++)h.src.playbackRate.linearRampToValueAtTime(f*(j===8?1:1+(j%2?.012:-.008)),t+d*.3+j*.055);
       if(v==='b'&&!nx)h.src.playbackRate.setValueAtTime(f,t+d*.2),h.src.playbackRate.linearRampToValueAtTime(f*2**(2/12),t+d*.8)});
