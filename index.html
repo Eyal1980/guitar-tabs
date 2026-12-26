@@ -56,7 +56,8 @@ footer{background:var(--wood);color:var(--on);padding:6px max(10px,calc(50vw - 4
 footer button:active{background:var(--brass)!important;color:var(--dim)}
 #fing p{direction:rtl;margin:12px 0 0;font-size:14px}#fgs{grid-template-columns:repeat(5,minmax(0,1fr))}#fgs button{min-height:56px;font-size:24px}#fgs button:last-child{font-size:15px}#fgs [aria-pressed=true]{background:var(--pale);color:var(--press)}
 #lens{margin-bottom:5px}#lens button{background:var(--nav);font-size:14px}#lens button[aria-pressed=true]{background:var(--pale);color:var(--press)}#lens svg{height:28px;width:30px;display:block;margin:auto}
-.nav{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(4,minmax(0,1.35fr));gap:5px;margin-top:6px}
+.nav button:disabled{opacity:.5}
+.nav{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(6,minmax(0,1.35fr));gap:5px;margin-top:6px}
 .nav button{font-size:14px;font-weight:500;background:var(--nav);line-height:1.1}
 .nav button.a{font-size:20px}
 #words:not([hidden]){display:grid}#words{direction:rtl;gap:8px;grid-template-columns:1fr 2fr;align-content:start}
@@ -98,7 +99,7 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 #toast{z-index:2;position:fixed;inset-inline:16px;bottom:290px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 16px;display:flex;align-items:center;gap:8px;min-height:44px}
 #toast[hidden]{display:none}#toast button{font-weight:700;text-decoration:underline}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:600px){header .w,.tabs .w{display:none}.tabs button{padding:0 5px;font-size:14px}.tabs label{font-size:13px}#meta{grid-template-columns:2fr 1fr 1fr}#meta select{padding:0 6px}#meta label:first-child{grid-column:1/-1}.nav button{font-size:13px}}
+@media(max-width:600px){header .w,.tabs .w{display:none}.tabs button{padding:0 5px;font-size:14px}.tabs label{font-size:13px}#meta{grid-template-columns:2fr 1fr 1fr}#meta select{padding:0 6px}#meta label:first-child{grid-column:1/-1}.nav{grid-template-columns:repeat(5,minmax(0,1fr))}.nav button{font-size:13px;min-height:38px}}
 @media(max-height:640px){.grid button,.nav button{min-height:36px}.pan{min-height:118px}#chords .roots button{min-height:40px}}
 #pal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}#pal span{flex:1 0 100%;font-weight:600}
 #pal button{display:flex;align-items:center;gap:8px;background:var(--field);padding:0 12px}#pal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}#pal i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
@@ -466,13 +467,21 @@ function dupBar(){
   const part=structuredClone(L.slice(a,b));
   edit(()=>{open?L.splice(b,0,bar(),...part):L.splice(b+1,0,...part,bar())});go(cur.s,b+1,cur.r);
 }
+// one copied column: notes, chord name, words and finger, but not its place in a triplet
+let held=null;
+function copyCol(){const k=T.secs[cur.s].cols[cur.c];if(k.bar||!used(k))return toast(k.bar?'זה קו תיבה, צריך לסמן עמודה עם תווים':'העמודה ריקה');
+  held=structuredClone(k);delete held.d;$('paste').disabled=false;toast('העמודה הועתקה')}
+function pasteCol(){if(!held)return toast('עוד לא הועתקה עמודה');
+  if(T.secs[cur.s].cols[cur.c].bar)step(1);
+  edit(()=>within(()=>{const L=T.secs[cur.s].cols,d=L[cur.c].d,k=structuredClone(held);L[cur.c]=k;if(d){if(isTech(k))L.splice(cur.c+1,0,col(0,{d}));else k.d=d}}));
+  if($('auto').checked)adv(len)}
 const used=k=>k.bar||k.ch||k.ly||k.n.some(Boolean);
 // past the outer string the cursor moves on to the next guitar of the same section
 function vert(d){const r=cur.r+d,g=members(cur.s),to=cur.s+d;if(r>=0&&r<=5)return go(cur.s,cur.c,r);if(g.includes(to))go(to,Math.min(cur.c,T.secs[to].cols.length-1),d<0?5:0)}
 const NAV=[['←',()=>step(-1),'שמאלה',1],['→',()=>step(1),'ימינה',1],['↑',()=>vert(-1),'מיתר למעלה',1],['↓',()=>vert(1),'מיתר למטה',1],
- ['קו תיבה',putBar],['שכפול תיבה',dupBar],['הוספת רווח',()=>T.secs[cur.s].cols[cur.c].d?toast('אי אפשר להוסיף רווח בתוך טריולה'):edit(()=>within(()=>T.secs[cur.s].cols.splice(cur.c,0,col())))],
+ ['קו תיבה',putBar],['שכפול תיבה',dupBar],['העתקת עמודה',copyCol],['הדבקה',pasteCol,'הדבקת עמודה'],['הוספת רווח',()=>T.secs[cur.s].cols[cur.c].d?toast('אי אפשר להוסיף רווח בתוך טריולה'):edit(()=>within(()=>T.secs[cur.s].cols.splice(cur.c,0,col())))],
  ['מחיקת עמודה',()=>edit(()=>{const L=T.secs[cur.s].cols,cut=()=>L[cur.c].d?L[cur.c]=col(0,{d:L[cur.c].d}):L.splice(cur.c,1);L[cur.c].bar?cut():within(cut);if(!L.length)L.push(col());cur.c=Math.min(cur.c,L.length-1)})]];
-$('nav').append(...NAV.map(([t,f,a,big])=>{const b=el('button',{textContent:t,onclick:f,className:big?'a':''});if(a)b.ariaLabel=a;return b}));
+$('nav').append(...NAV.map(([t,f,a,big])=>{const b=el('button',{textContent:t,onclick:f,className:big?'a':''});if(a)b.ariaLabel=a;if(f===pasteCol){b.id='paste';b.disabled=true}return b}));
 const TECH=[['h','האמר'],['p','פול'],['b','בנד'],['/','סלייד'],['\\','סלייד'],['~','ויברטו'],['x','עמום']];
 function frets(){
   const f=high?[12,13,14,15,16,17,18,19,20,21,22,23,24]:[0,1,2,3,4,5,6,7,8,9,10,11];
@@ -523,7 +532,7 @@ $('undo').onclick=back;$('redo').onclick=()=>restore(redo,undo);
 addEventListener('keydown',e=>{
   if(V){if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}return}
   if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
-  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?$('redo').click():back()}else if(e.code==='KeyY'){e.preventDefault();$('redo').click()}return}
+  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?$('redo').click():back()}else if(e.code==='KeyY'){e.preventDefault();$('redo').click()}else if(!playTab()&&!String(getSelection())&&(e.code==='KeyC'||e.code==='KeyV')){e.preventDefault();e.code==='KeyC'?copyCol():pasteCol()}return}
   if(e.altKey||(e.target.tagName==='BUTTON'||e.target.type==='checkbox')&&(e.key===' '||e.key==='Enter'))return;
   if(!$('fing').hidden&&/^\d$/.test(e.key)){e.preventDefault();if(e.key<'5')finger(e.key==='0'?'':e.key);return}
   // physical key codes, so the shortcuts also work with a Hebrew keyboard layout
