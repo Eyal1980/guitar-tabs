@@ -839,6 +839,8 @@ const Q={
       if(c===256)break;b.push(c&255);if(at>d.length+8)return null}
     return Q.sum(b)===h.slice(1,3)?Q.read(new TextDecoder().decode(new Uint8Array(b))):null}};
 const SITE='https://eyal1980.github.io/guitar-tabs/'; // public address of this page; empty until there is one
+// songs with a page of their own on the site, and so their own picture in WhatsApp; found by the song's name in the title
+const CARDS=['boys-dont-cry'],plain=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),card=()=>CARDS.find(c=>plain(T.title).includes(plain(c)));
 const base=()=>SITE||(!window.claude&&/^http/.test(location.protocol)?location.href.split('#')[0]:'');
 const pipe=async(d,z)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(z)).arrayBuffer());
 async function pack(){
@@ -857,10 +859,10 @@ async function unpack(h){
     secs:secs.slice(0,40).map(([l,c,par,mute],i)=>({...(par&&i?{par:1}:{}),...(mute?{mute:1}:{}),label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];if([1,2,3,4].includes(k[4])&&hit(o))o.f=String(k[4]);return o})}))}}}
 $('lk').hidden=$('play2').hidden=!base();$('lk2').onclick=()=>{$('exp').close();$('lk').click()};
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
-  try{const url=base()+'#'+await pack(),name=(T.title||'טאב לגיטרה').trim(),text='🎸 '+name;
+  try{const url=base()+(SITE&&card()?card()+'/':'')+'#'+await pack(),name=(T.title||'טאב לגיטרה').trim(),text='🎸 '+name;
     if(!window.claude&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{return await navigator.share({text,url})}catch(e){if(e?.name==='AbortError')return}}
     $('wa').href='https://wa.me/?text='+encodeURIComponent('🎸 *'+name.replace(/\*/g,'')+'*'+(T.artist?'\n'+T.artist.trim():'')+'\n'+url);$('url').value=url;$('smsg').textContent='';
-    $('what').textContent=$('clip').textContent+'. מי שמקבל את הקישור יכול לנגן, לעשות לופ ולשנות מהירות בדפדפן, בלי חשבון ובלי התקנה.';$('shr').showModal()}
+    $('what').textContent=$('clip').textContent+(card()?'. הקישור יופיע עם תמונת השיר':'')+'. מי שמקבל את הקישור יכול לנגן, לעשות לופ ולשנות מהירות בדפדפן, בלי חשבון ובלי התקנה.';$('shr').showModal()}
   catch(e){if(e?.name!=='AbortError')toast('יצירת הקישור לא הצליחה')}};
 $('cl').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('smsg').textContent='הקישור הועתק.'}catch{$('url').select();$('smsg').textContent='ההעתקה חסומה כאן. הקישור מסומן, ואפשר להעתיק אותו ידנית.'}};
 addEventListener('hashchange',()=>{if(/^#[pq]/.test(location.hash)||V)location.reload()});
