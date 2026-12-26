@@ -80,6 +80,7 @@ body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button:not(.mu),.v #add,.v header
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
 dialog::backdrop{background:#0d0f12b0}
 dialog h2{margin:0;font-size:22px;flex:1}
+#cho{width:min(360px,calc(100vw - 24px))}#cho .dh{direction:ltr}#cn{font-size:34px}#dia svg{display:block;width:min(270px,76vw);max-height:56dvh;margin:auto;overflow:visible}#cp{margin:6px 0 12px;text-align:center;font-size:15px;color:var(--soft)}#cp:empty{display:none}
 .dh{display:flex;align-items:center;margin-bottom:10px}
 .big{background:var(--red);color:#fff;font-weight:600;flex:1 1 130px}
 a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-decoration:none;text-align:center}
@@ -159,6 +160,9 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <dialog id="lib" aria-labelledby="lh"><div class="dh"><h2 id="lh">הטאבים שלי</h2><button data-close>סגירה</button></div>
 <div class="row"><button class="big" id="new">טאב חדש</button><button class="alt" id="dup">שכפול הטאב הפתוח</button></div>
 <ul id="list"></ul><div id="pal"><span>צבעי האפליקציה</span></div></dialog>
+<dialog id="cho" aria-labelledby="cn"><div class="dh"><h2 id="cn" dir="ltr"></h2><button data-close>סגירה</button></div>
+<div id="dia"></div><p id="cp"></p>
+<div class="row"><button class="big" id="cadd">הוספה לטאב</button><button class="alt" id="cplay">השמעה</button></div></dialog>
 <script>{
 const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -171,6 +175,26 @@ function shape(root,acc,kind){const own=CH[root+acc+kind];if(own)return[...own];
   const pc={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[root]+(acc==='#')-(acc==='b'),e=(pc+8)%12,a=(pc+3)%12,up=(s,f)=>[...s].map(x=>x==='x'?x:String(+x+f));
   if(kind==='add9'&&a>2)return up('x32030',a-3);
   return ONE[kind]&&e<a?up(ONE[kind],e):up(ONA[kind],a)}
+// fretting fingers, low string first; movable shapes assume a barre, which turns into open strings at the nut
+const FG={Em:'023000',E:'023100',Am:'002310',A:'001230',C:'032010',G:'210003',D:'000132',Dm:'000231',B7:'021304',E7:'020100',A7:'002030',D7:'000213',G7:'320001',Am7:'002010',Em7:'023040',Cadd9:'032040',Fmaj7:'003210',Dsus4:'000134',Asus2:'001200',C7:'032410',Cmaj7:'032000',Csus4:'034011',Dm7:'000211',Dmaj7:'000123',Dsus2:'000130',Eadd9:'023104',Fsus2:'003014',Gmaj7:'320001',Gsus4:'230014',Gsus2:'200134',Gadd9:'310204'},
+  FE={'':'134211',m:'134111',7:'131211',m7:'131111',maj7:'142311',sus4:'123411'},FA={'':'012341',m:'013421',7:'013141',m7:'013121',maj7:'013241',sus4:'012341',sus2:'013411',add9:'012431'};
+const parse=s=>{const m=/^([A-G])([#b]?)(m7|maj7|m|7|sus4|sus2|add9)?$/.exec(s||'');return m&&[m[1],m[2],m[3]||'']};
+function fingers(p,f){const n=p.join('');if(FG[n])return[...FG[n]].map(Number);const low=Math.min(...f.filter(x=>x!=='x')),k=p[2];
+  const g=k==='add9'&&+f[2]<+f[1]?'032141':f[0]==='x'?FA[k]:FE[k];return[...g].map((c,i)=>f[i]==='x'?0:low?+c:Math.max(0,c-1))}
+function diagram(f,g,names){ // f and g run from the low string to the high one
+  const on=f.map(Number).filter(x=>x>0),hi=Math.max(1,...on),base=hi<=4?1:Math.min(...on),rows=Math.max(4,hi-base+1),X=i=>56+i*40,Y=r=>78+(r-base)*50,b=[];
+  const t=(x,y,s,c,z,w=500)=>`<text x="${x}" y="${y}" fill="var(--${c})" font-size="${z}" font-weight="${w}" text-anchor="middle" dominant-baseline="central">${s}</text>`;
+  f.forEach((v,i)=>{b.push(t(X(i),18,names[i],'ink',16),v==='0'?`<circle cx="${X(i)}" cy="46" r="6.5" fill="none" stroke="var(--ink)" stroke-width="2"/>`:v==='x'?t(X(i),46,'✕','soft',16,700):'',`<path d="M${X(i)} 78V${78+rows*50}" stroke="var(--ink)" stroke-width="2"/>`)});
+  for(let r=0;r<=rows;r++)b.push(`<path d="M55 ${78+r*50}H257" stroke="var(--ink)" stroke-width="${!r&&base===1?7:2}"/>`,r<rows?t(26,103+r*50,base+r,'soft',17):'');
+  for(let q=1;q<5&&g;q++){const at=f.map((v,i)=>g[i]===q?i:-1).filter(i=>i>=0);if(at.length>1)b.push(`<path d="M${X(at[0])} ${Y(+f[at[0]])+25}H${X(at.at(-1))}" stroke="var(--red)" stroke-width="16" stroke-linecap="round"/>`)}
+  f.forEach((v,i)=>+v>0&&b.push(`<circle cx="${X(i)}" cy="${Y(+v)+25}" r="16" fill="var(--red)"/>`,g?`<text x="${X(i)}" y="${Y(+v)+25.5}" fill="#fff" font-size="19" font-weight="700" text-anchor="middle" dominant-baseline="central">${g[i]}</text>`:''));
+  return`<svg viewBox="0 0 280 ${90+rows*50}" direction="ltr" role="img">${b.join('')}</svg>`}
+// from the chord keys: with an add button; from a chord name on the sheet: that column's own notes when it holds a full chord
+function showChord(name,k){const p=parse(name),std=T.tuning==='std'||T.tuning==='half',own=k&&k.n.filter(v=>v&&!TEC.test(v)).length>2?[...k.n].reverse().map(v=>/^\d+$/.test(v)?v:'x'):null,made=p&&std?shape(...p):null,f=own||made;
+  if(!f||!f.some(v=>v!=='x'))return false;const g=made&&f.join()===made.join()?fingers(p,f):null,nm=names().reverse();
+  $('cn').textContent=signs(name);$('dia').innerHTML=diagram(f,g,nm);$('dia').firstChild.setAttribute('aria-label',f.map((v,i)=>nm[i]+' '+(v==='x'?'לא מנגנים':v==='0'?'פתוח':'סריג '+v+(g?' אצבע '+g[i]:''))).join(', '));
+  $('cp').textContent=T.capo?'הסריגים נספרים מהקאפו':'';$('cadd').hidden=!!k;$('cadd').onclick=()=>{$('cho').close();stamp(name,[...f])};$('cplay').onclick=()=>strum(f);$('cho').showModal();(k?$('cplay'):$('cadd')).focus();return true}
+async function strum(f){stop();try{await audio()}catch{return}let t=ac.currentTime+.05;f.forEach((v,i)=>{if(v==='x')return;const q=pluck(OPEN[T.tuning][5-i]+(+T.capo||0)+ +v),s=ac.createBufferSource(),a=ac.createGain();s.buffer=q.b;s.playbackRate.value=q.rate;a.gain.value=.6;s.connect(a).connect(bus);s.start(t);t+=.035})}
 // F#m and Bb are stored as typed and shown with the musical signs
 const signs=s=>s.replace(/#/g,'♯').replace(/(^|\/)([A-G])b/g,'$1$2♭').replace(/b(?=\d)/g,'♭');
 const col=(n,x={})=>({n:n||['','','','','',''],...x}),bar=()=>col(0,{bar:1});
@@ -335,8 +359,10 @@ function build(){
       lab.onfocus=()=>keep();lab.oninput=()=>{q.label=lab.value;touch();if(q.par)draw(p)};return lab};
     const mute=p=>{const q=T.secs[p],b=el('button',{className:'mu',textContent:q.mute?'מושתקת':'השתקה',onclick:()=>{q.mute?delete q.mute:q.mute=1;b.textContent=q.mute?'מושתקת':'השתקה';b.ariaPressed=String(!!q.mute);touch();draw(p)}});b.ariaPressed=String(!!q.mute);b.ariaLabel='השתקת '+guitar(p);return b};
     const cv=el('canvas',{tabIndex:0});cv.setAttribute('role','application');cv.setAttribute('aria-label','שורת טאב, ניווט בחיצים והקלדת מספרי סריגים');
-    cv.onclick=e=>{if(V)return;const b=cv.getBoundingClientRect(),q=geo(i),y=e.clientY-b.top,j=Math.min(q.sys.length-1,Math.floor(y/q.h)),yy=y-j*q.h,p=Math.max(0,q.part.findLastIndex(t=>t.off<=yy)),row=q.sys[j],m=row.m[p];
-      if(m.b<=m.a)return;const u=(e.clientX-b.left-q.left)/row.cw,at=c=>m.xs?m.xs[c]:c-m.a+.5;let c=m.a;for(let t=m.a;t<m.b;t++)if(Math.abs(at(t)-u)<Math.abs(at(c)-u))c=t;
+    cv.onclick=e=>{const b=cv.getBoundingClientRect(),q=geo(i),y=e.clientY-b.top,j=Math.min(q.sys.length-1,Math.floor(y/q.h)),yy=y-j*q.h,p=Math.max(0,q.part.findLastIndex(t=>t.off<=yy)),row=q.sys[j],m=row.m[p];
+      if(m.b<=m.a)return;const u=(e.clientX-b.left-q.left)/row.cw,at=c=>m.xs?m.xs[c]:c-m.a+.5,w=q.part[p],L=T.secs[w.i].cols,up=(w.top-yy)/q.gap;
+      if(!P&&up>(w.up?1.5:.5)&&up<(w.up?3:2.2)){let c=-1;for(let t=m.a;t<m.b;t++)if(L[t].ch&&at(t)-.6<=u)c=t;if(c>=0&&(u-at(c))*row.cw<L[c].ch.length*q.gap*.6+6&&showChord(L[c].ch,L[c]))return}
+      if(V)return;let c=m.a;for(let t=m.a;t<m.b;t++)if(Math.abs(at(t)-u)<Math.abs(at(c)-u))c=t;
       go(q.part[p].i,c,Math.max(0,Math.min(5,Math.round((yy-q.part[p].top)/q.gap))))};
     cv.onfocus=()=>{if(!g.includes(cur.s)&&!V)go(i,0,cur.r)};
     g.forEach(()=>views.push(cv));ro.observe(cv.parentNode||cv);
@@ -459,7 +485,7 @@ function chordPanel(){
   const ok=T.tuning==='std'||T.tuning==='half';
   const pick=(t,on,go,name)=>el('button',{className:'t',textContent:t,ariaPressed:String(on),title:name||'',ariaLabel:name||t,onclick:()=>{go();chordPanel()}});
   $('chords').replaceChildren(...ok?[el('div',{className:'grid mods'},pick('♭',acc==='b',()=>acc=acc==='b'?'':'b','במול'),pick('♯',acc==='#',()=>acc=acc==='#'?'':'#','דיאז'),...KINDS.slice(1).map(q=>pick(q,kind===q,()=>kind=kind===q?'':q))),
-    el('div',{className:'grid roots'},...[...'CDEFGAB'].map(n=>el('button',{textContent:signs(n+acc)+kind,onclick:()=>stamp(n+acc+kind,shape(n,acc,kind))})))]:[el('p',{textContent:'האצבועים המוכנים מתאימים לכיוון רגיל. בכיוון הנוכחי אפשר לכתוב שם אקורד בלשונית "מילים".'})]);
+    el('div',{className:'grid roots'},...[...'CDEFGAB'].map(n=>el('button',{textContent:signs(n+acc)+kind,onclick:()=>showChord(n+acc+kind)})))]:[el('p',{textContent:'האצבועים המוכנים מתאימים לכיוון רגיל. בכיוון הנוכחי אפשר לכתוב שם אקורד בלשונית "מילים".'})]);
 }
 frets();
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{
