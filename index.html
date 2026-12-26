@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>מחברת טאבים לגיטרה</title>
-<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps a string and a fret to write notes, stamps chords, adds words under the notes, keeps several tabs, sets a time signature, plays a chosen range in a guitar sound with loop, speed and metronome, and saves a tab as an image or PDF to send in WhatsApp. A white six-line sheet sits above a dark rosewood fretboard keypad with a cherry-red header. Also known as a guitar tab maker or tab notebook.">
+<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps a string and a fret to write notes, stamps chords, adds words under the notes, keeps several tabs, picks note lengths and triplets that show as rhythm signs under the strings, sets a time signature, plays a chosen range in a guitar sound with loop, speed and metronome, and saves a tab as an image or PDF to send in WhatsApp. A white six-line sheet sits above a dark rosewood fretboard keypad with a cherry-red header. Also known as a guitar tab maker or tab notebook.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 <style>
@@ -50,6 +50,7 @@ footer{background:var(--wood);color:#fdeee3;padding:6px max(10px,calc(50vw - 480
 #chords .grid{max-height:142px;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
 #chords p{direction:rtl;margin:10px 0;font-size:15px}
 footer button:active{background:var(--brass)!important;color:#241312}
+#lens{margin-bottom:5px}#lens button{background:#3a211b;font-size:14px}#lens button[aria-pressed=true]{background:#fdeee3;color:#241312}#lens svg{height:28px;width:30px;display:block;margin:auto}
 .nav{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(4,minmax(0,1.35fr));gap:5px;margin-top:6px}
 .nav button{font-size:14px;font-weight:500;background:#3a211b;line-height:1.1}
 .nav button.a{font-size:20px}
@@ -119,7 +120,7 @@ a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-dec
 <button role="tab" data-p="play" aria-selected="false">נגינה</button>
 <label><input type="checkbox" id="auto" checked>מעבר<span class="w"> אוטומטי</span></label>
 </div>
-<div class="pan" id="frets"><div class="grid" id="fg"></div></div>
+<div class="pan" id="frets"><div class="grid" id="lens"></div><div class="grid" id="fg"></div></div>
 <div class="pan" id="chords" hidden></div>
 <div class="pan" id="words" hidden>
 <label>אקורד מעל<input id="ch" dir="ltr" maxlength="10" autocomplete="off" autocapitalize="off"></label>
@@ -162,16 +163,30 @@ const per=(m,d)=>{const[a,b]=m.split('/');return a*d/b},N=()=>per(T.meter||'4/4'
 const bars=(n,k)=>Array.from({length:k},()=>[...blank(n),bar()]).flat();
 const fresh=()=>({id:uid(),title:'',artist:'',tuning:'std',capo:0,meter:'4/4',div:8,bpm:90,updated:Date.now(),secs:[{label:'פתיחה',cols:bars(8,2)}]});
 function bounds(L,c){let a=c,b=c;while(a>0&&!L[a-1].bar)a--;while(b<L.length&&!L[b].bar)b++;return[a,b]}
-const count=(L,a,b)=>L.slice(a,b).filter(timed).length;
+// lengths are in ticks, 48 to a quarter note; a column lasts one grid step unless it carries its own d (a triplet)
+const unit=()=>192/(T.div||8),dur=k=>timed(k)?k.d||unit():0,MT=()=>{const[a,b]=(T.meter||'4/4').split('/');return a*192/b};
+const count=(L,a,b)=>L.slice(a,b).reduce((t,k)=>t+dur(k),0),hit=k=>timed(k)&&k.n.some(Boolean);
+const pad=t=>{const u=unit(),out=t>0?blank(Math.floor(t/u)):[];if(t>0&&t%u)out.push(col(0,{d:t%u}));return out};
+// brings a measure back to its full length by adding or dropping empty columns at its end
+function settle(L,a){let e=a;while(e<L.length&&!L[e].bar)e++;let x=count(L,a,e)-MT();
+  if(x<0)L.splice(e,0,...pad(-x));
+  while(x>0&&e-1>a&&!used(L[e-1])&&dur(L[e-1])<=x){x-=dur(L[e-1]);L.splice(--e,1)}
+  return x<=0}
+function sixteenth(){if(T.div===16)return;const k=T.secs[cur.s].cols[cur.c];T.div=16;for(const s of T.secs)s.cols=s.cols.flatMap(k=>timed(k)&&!k.d?[k,col()]:[k]);cur.c=T.secs[cur.s].cols.indexOf(k)}
+// what to draw under the strings: every note lasts until the next one or the bar
+function rhythm(L){const out=[];let a=0;
+  while(a<L.length){let b=a,t=0;const m=[];while(b<L.length&&!L[b].bar){if(hit(L[b]))m.push({c:b,at:t,d:L[b].d});t+=dur(L[b]);b++}
+    m.forEach((n,i)=>{n.t=(m[i+1]?.at??t)-n.at;out.push(n)});a=b+1}
+  return out}
 function grow(L){const[a,b]=L.length&&!L.at(-1).bar?bounds(L,L.length-1):[0,0],m=count(L,a,b);
-  if(b>a){if(m<N())L.push(...blank(N()-m));L.push(bar())}else L.push(...bars(N(),1))}
+  if(b>a){L.push(...pad(MT()-m),bar())}else L.push(...bars(N(),1))}
 // an edit inside a full measure keeps it full, so a hammer-on or a deleted column doesn't shift the beat
-function within(f){const L=T.secs[cur.s].cols,[a,b]=bounds(L,cur.c),full=b<L.length&&count(L,a,b)===N();f();
-  if(!full)return;let e=a;while(e<L.length&&!L[e].bar)e++;if(e===L.length)return;
-  while(count(L,a,e)<N())L.splice(e++,0,col());while(count(L,a,e)>N()&&!used(L[e-1])&&e-1>a)L.splice(--e,1)}
-function rebar(){edit(()=>{const n=N();for(const s of T.secs){const out=[];let m=0;const src=s.cols.filter(k=>!k.bar||k.ch||k.ly);while(src.length&&!used(src.at(-1)))src.pop();
-    for(const k of src){delete k.bar;if(timed(k)){if(m===n){out.push(bar());m=0}m++}out.push(k)}
-    out.push(...blank(n-m),bar());s.cols=out}cur={s:cur.s,c:0,r:cur.r};R=null},1)}
+function within(f){const L=T.secs[cur.s].cols,[a,b]=bounds(L,cur.c),full=b<L.length&&count(L,a,b)===MT();f();if(full)settle(L,a)}
+function rebar(){edit(()=>{const full=MT();for(const s of T.secs){const out=[];let m=0;const src=s.cols.filter(k=>!k.bar||k.ch||k.ly);while(src.length&&!used(src.at(-1)))src.pop();
+    for(let i=0;i<src.length;i++){const k=src[i];delete k.bar;let w=dur(k);if(k.d){w=0;if(!(src[i-1]?.d))for(let j=i;j<src.length&&src[j].d;j++)w+=dur(src[j])}
+      if(timed(k)&&m+(w||0)>full&&m){out.push(...pad(full-m),bar());m=0}else if(m===full&&timed(k)){out.push(bar());m=0}
+      m+=dur(k);out.push(k)}
+    out.push(...pad(full-m),bar());s.cols=out}cur={s:cur.s,c:0,r:cur.r};R=null},1)}
 function demo(){
   const pat=(name,frets)=>{const f=[...CH[name]].reverse().map(x=>x==='x'?'':x),out=[];
     frets.forEach((s,i)=>{const c=col();if(s!=null)c.n[s]=f[s];if(!i)c.ch=name;out.push(c)});out.push(bar());return out};
@@ -213,14 +228,29 @@ function paintRow(x,cols,[a,b],o){ // o: left, top (first string y), cw, gap, na
     if(k.ch){x.font=font(fs*.95,700);x.textAlign='left';x.fillStyle=o.red;
       const p=Math.max(X(c)-o.cw*.4,ce);x.fillText(k.ch,p,Y(0)-o.gap*1.05);ce=p+x.measureText(k.ch).width+o.gap*.3}
     if(k.ly){x.font=font(fs*.9,400);x.fillStyle=o.ink;x.direction=HE.test(k.ly)?'rtl':'ltr';x.textAlign='left';
-      const p=Math.max(X(c)-x.measureText(k.ly).width/2,le,o.left-o.gap);x.fillText(k.ly,p,Y(5)+o.gap*1.1);le=p+x.measureText(k.ly).width+o.gap*.3;x.direction='ltr'}
+      const p=Math.max(X(c)-x.measureText(k.ly).width/2,le,o.left-o.gap);x.fillText(k.ly,p,Y(5)+o.gap*2.75);le=p+x.measureText(k.ly).width+o.gap*.3;x.direction='ltr'}
   }
+  const g=o.gap,y0=Y(5)+g*.55,y1=Y(5)+g*1.75,bt=beat(),th=g*.17,ns=rhythm(cols).filter(n=>n.c>=a&&n.c<b).map(n=>{
+    const v=[192,144,96,72,48,36,24,12].find(v=>v<=(n.d?n.t*1.5:n.t))||12;return{...n,v,x:X(n.c),f:v<24?2:v<48?1:0,dot:v===144||v===72||v===36,g:Math.floor(n.at/bt)}});
+  x.strokeStyle=x.fillStyle=o.ink;
+  const beam=(p,q,k)=>x.fillRect(p,y1-th-k*th*1.7,q-p,th);
+  ns.forEach((n,i)=>{
+    if(n.v<144+48){x.lineWidth=Math.max(1,g/18);x.beginPath();x.moveTo(n.x,n.v>=96?(y0+y1)/2:y0);x.lineTo(n.x,y1);x.stroke()}
+    if(n.dot){x.beginPath();x.arc(n.x+g*.28,y1-th*(n.f?2.6:1),g*.085,0,7);x.fill()}
+    if(!n.f)return;
+    const same=m=>m&&m.f&&m.g===n.g&&(n.at>m.at?n.at-m.at:m.at-n.at)<bt,p=ns[i-1],q=ns[i+1],pj=same(p),qj=same(q),w=x.lineWidth/2;
+    if(qj)beam(n.x-w,q.x+w,0);
+    if(!pj&&!qj)for(let k=0;k<n.f;k++){x.lineWidth=th;x.beginPath();x.moveTo(n.x,y1-th/2-k*th*2);x.lineTo(n.x+g*.38,y1-g*.3-k*th*2);x.stroke()}
+    else if(n.f===2){if(qj&&q.f===2)beam(n.x-w,q.x+w,1);else if(!(pj&&p.f===2))qj?beam(n.x-w,n.x+g*.36,1):beam(n.x-g*.36,n.x+w,1)}});
+  for(let c=a;c<b;c++)if(cols[c].d===16){let e=c,t=16;while(t<48&&e+1<b){e++;t+=dur(cols[e])}
+    if(cols.slice(c,e+1).some(hit)){const l=X(c),h=X(e),m=(l+h)/2,yb=y1+g*.42;x.lineWidth=Math.max(1,g/22);x.beginPath();x.moveTo(l,yb-g*.18);x.lineTo(l,yb);x.lineTo(m-g*.3,yb);x.moveTo(m+g*.3,yb);x.lineTo(h,yb);x.lineTo(h,yb-g*.18);x.stroke();x.font=font(g*.55);x.textAlign='center';x.fillText('3',m,yb)}
+    c=e}
 }
 const names=()=>TUN[T.tuning][1].split(' ');
 let views=[];
 function geo(i){
   const v=views[i],W=v.clientWidth||320,phone=W<560,gap=phone?23:25,left=28,k=Math.max(8,Math.floor((W-left-2)/(phone?22:26)));
-  const rs=rows(T.secs[i].cols,k),ly=T.secs[i].cols.some(c=>c.ly),top=gap*1.75,h=top+gap*(ly?6.9:5.9);
+  const rs=rows(T.secs[i].cols,k),ly=T.secs[i].cols.some(c=>c.ly),top=gap*1.75,h=top+gap*(ly?8.6:7.7);
   return{W,gap,left,cw:(W-left-2)/k,rs,top,h};
 }
 function draw(i){
@@ -261,6 +291,8 @@ function fill(){
 function side(){
   const k=T.secs[cur.s].cols[cur.c];
   if(document.activeElement!==$('ch'))$('ch').value=k.ch||'';if(document.activeElement!==$('ly'))$('ly').value=k.ly||'';
+  const now=hit(k)&&!k.d?rhythm(T.secs[cur.s].cols).find(n=>n.c===cur.c)?.t:len;
+  $('lens').querySelectorAll('[data-t]').forEach(b=>b.ariaPressed=String(!k.d&&+b.dataset.t===now));$('tri').ariaPressed=String(!!k.d);
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
 }
 
@@ -280,21 +312,50 @@ function go(s,c,r){
   $('live').textContent=`מיתר ${r+1}, עמודה ${cur.c+1}, ${L[cur.c].n[r]||'ריק'}`;
 }
 const step=n=>go(cur.s,cur.c+n,cur.r);
-function adv(n){while(n--){step(1);while(T.secs[cur.s].cols[cur.c].bar)step(1)}}
+let len=24;
+function adv(t){let k=T.secs[cur.s].cols[cur.c],sum=0;const one=k.d||!timed(k);do{sum+=dur(T.secs[cur.s].cols[cur.c]);step(1);while(T.secs[cur.s].cols[cur.c].bar)step(1)}while(!one&&sum<t)}
+const beat=()=>{const[a,b]=(T.meter||'4/4').split('/').map(Number);return b===8&&a%3===0?72:192/b};
+function setLen(t){
+  if(t%unit())edit(sixteenth,1);
+  len=t;const L=T.secs[cur.s].cols,k=L[cur.c];
+  if(hit(k)){
+    if(k.d)return side(),toast('אורך התווים בטריולה קבוע');
+    const[a,b]=bounds(L,cur.c);let e=cur.c+1;while(e<b&&!hit(L[e]))e++;
+    const words=L.slice(cur.c+1,e).filter(used),had=structuredClone(L),shut=b<L.length&&count(L,a,b)<=MT(),extra=pad(t-dur(k)),texts=words.filter(timed);
+    if(texts.length)return side(),toast('יש אקורד או מילה בתוך התו הזה');
+    keep();L.splice(cur.c+1,e-cur.c-1,...extra,...words);
+    if(shut&&!settle(L,a)){L.splice(0,L.length,...had);undo.pop();kept='';side();return toast('אין מספיק מקום בתיבה לאורך הזה')}
+    touch();draw(cur.s);clip()}
+  side()}
+function triplet(){
+  if((T.meter||'4/4').split('/')[1]!=='4')return toast('טריולה זמינה במשקלים של רבעים');
+  const L0=T.secs[cur.s].cols;if(L0[cur.c].bar)return toast('צריך לסמן פעמה בתוך התיבה');
+  const find=()=>{const L=T.secs[cur.s].cols,[a]=bounds(L,cur.c),from=Math.floor(count(L,a,cur.c)/48)*48;let i=a,t=0;while(t<from)t+=dur(L[i++]);if(t!==from)return null;while(i<L.length&&!timed(L[i])&&!L[i].bar&&from)i++;
+    let e=i,w=0;while(w<48&&e<L.length&&!L[e].bar)w+=dur(L[e++]);while(e<L.length&&isTech(L[e])&&w===48)e++;return w===48?[i,e]:null};
+  let f=find();if(!f)return toast('אין כאן פעמה שלמה');
+  const part=L0.slice(...f),slots=[];
+  for(const k of part)if(timed(k)){if(used(k)||k.d)slots.push([k])}else(slots.at(-1)||(slots[0]=[col()])).push(k);
+  if(part.some(k=>k.d))return edit(()=>{if(slots.slice(1).some(g=>g.some(used)))sixteenth();const[i,e]=find(),n=48/unit();slots.forEach(g=>delete g[0].d);
+      const out=[];for(let j=0;j<n;j++)out.push(...(slots[j]||[col()]));T.secs[cur.s].cols.splice(i,e-i,...out);cur.c=i},1);
+  if(slots.length>3)return toast('בטריולה יש מקום לשלושה תווים');
+  edit(()=>{const out=[];for(let j=0;j<3;j++){const g=slots[j]||[col()];g[0].d=16;out.push(...g)}L0.splice(f[0],f[1]-f[0],...out);cur.c=f[0]})}
+const glyph=(v,dot)=>{const f=v<24?2:v<48?1:0,h=v>=96;return`<svg viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="11" cy="22" rx="4.6" ry="3.4" transform="rotate(-20 11 22)" ${h?'':'fill="currentColor"'}/><path d="M15.4 21V3${f?'c0 5 7 5 6 11':''}${f>1?'M15.4 9c0 5 7 5 6 11':''}"/>${dot?'<circle cx="25" cy="22" r="1.4" fill="currentColor"/>':''}</svg>`};
+const LENS=[[96,'חצי'],[72,'רבע עם נקודה',1],[48,'רבע'],[36,'שמינית עם נקודה',1],[24,'שמינית'],[12,'חלק 16']];
+$('lens').append(...LENS.map(([t,n,d])=>{const b=el('button',{title:n,ariaLabel:'אורך: '+n,onclick:()=>setLen(t)});b.dataset.t=t;b.innerHTML=glyph(t,d);return b}),el('button',{id:'tri',textContent:'טריולה',onclick:triplet}));
 function put(v,typed){
   const now=Date.now();
   if(typed&&/\d/.test(v)&&now-last.t<800&&last.s===cur.s&&+(last.v+v)<=24&&+last.v>0){
     const L=last;last={t:0};edit(()=>{T.secs[L.s].cols[L.c].n[L.r]=L.v+v});return}
   const at={...cur,v,t:typed?now:0};
-  edit(()=>within(()=>{const k=T.secs[cur.s].cols[cur.c];if(k.bar)delete k.bar;k.n[cur.r]=v}));
-  if($('auto').checked)adv(1);last=at;
+  edit(()=>within(()=>{const L=T.secs[cur.s].cols,k=L[cur.c],d=k.d;if(k.bar)delete k.bar;k.n[cur.r]=v;if(d&&isTech(k)){delete k.d;L.splice(cur.c+1,0,col(0,{d}))}}));
+  if($('auto').checked)adv(len);last=at;
 }
 function erase(){
   const k=T.secs[cur.s].cols[cur.c];
   if(k.bar)edit(()=>{delete k.bar});else if(k.n[cur.r])edit(()=>within(()=>{k.n[cur.r]=''}));else if(cur.c){step(-1);const p=T.secs[cur.s].cols[cur.c];if(p.n[cur.r])edit(()=>within(()=>{p.n[cur.r]=''}))}
 }
 function putBar(){edit(()=>{const k=T.secs[cur.s].cols[cur.c];k.n=['','','','','',''];k.bar=1});step(1)}
-function stamp(n){edit(()=>{const k=T.secs[cur.s].cols[cur.c];delete k.bar;k.n=[...CH[n]].reverse().map(x=>x==='x'?'':x);k.ch=n});if($('auto').checked)adv(2)}
+function stamp(n){edit(()=>{const k=T.secs[cur.s].cols[cur.c];delete k.bar;k.n=[...CH[n]].reverse().map(x=>x==='x'?'':x);k.ch=n});if($('auto').checked)adv(len)}
 function dupBar(){
   const L=T.secs[cur.s].cols;let a=cur.c,b=cur.c;while(a>0&&!L[a-1].bar)a--;while(b<L.length&&!L[b].bar)b++;
   const open=b===L.length;if(open)while(b>a&&!used(L[b-1]))b--;
@@ -304,8 +365,8 @@ function dupBar(){
 }
 const used=k=>k.bar||k.ch||k.ly||k.n.some(Boolean);
 const NAV=[['←',()=>step(-1),'שמאלה',1],['→',()=>step(1),'ימינה',1],['↑',()=>go(cur.s,cur.c,Math.max(0,cur.r-1)),'מיתר למעלה',1],['↓',()=>go(cur.s,cur.c,Math.min(5,cur.r+1)),'מיתר למטה',1],
- ['קו תיבה',putBar],['שכפול תיבה',dupBar],['הוספת רווח',()=>edit(()=>within(()=>T.secs[cur.s].cols.splice(cur.c,0,col())))],
- ['מחיקת עמודה',()=>edit(()=>{const L=T.secs[cur.s].cols,cut=()=>L.splice(cur.c,1);L[cur.c].bar?cut():within(cut);if(!L.length)L.push(col());cur.c=Math.min(cur.c,L.length-1)})]];
+ ['קו תיבה',putBar],['שכפול תיבה',dupBar],['הוספת רווח',()=>T.secs[cur.s].cols[cur.c].d?toast('אי אפשר להוסיף רווח בתוך טריולה'):edit(()=>within(()=>T.secs[cur.s].cols.splice(cur.c,0,col())))],
+ ['מחיקת עמודה',()=>edit(()=>{const L=T.secs[cur.s].cols,cut=()=>L[cur.c].d?L[cur.c]=col(0,{d:L[cur.c].d}):L.splice(cur.c,1);L[cur.c].bar?cut():within(cut);if(!L.length)L.push(col());cur.c=Math.min(cur.c,L.length-1)})]];
 $('nav').append(...NAV.map(([t,f,a,big])=>{const b=el('button',{textContent:t,onclick:f,className:big?'a':''});if(a)b.ariaLabel=a;return b}));
 const TECH=[['h','האמר'],['p','פול'],['b','בנד'],['/','סלייד'],['\\','סלייד'],['~','ויברטו'],['x','עמום']];
 function frets(){
@@ -340,8 +401,8 @@ $('meter').onchange=()=>{const v=$('meter').value;retime(()=>{T.meter=v})};
 // the switch keeps the music as it sounds: sixteenths open a free column after every note, eighths close them again
 $('div').onchange=()=>{const v=+$('div').value;stop();const has=T.secs.some(s=>s.cols.some(k=>k.n.some(Boolean)||k.ch||k.ly));
   if(!has)return retime(()=>{T.div=v});
-  if(v===16)return edit(()=>{T.div=16;cur.c=0;for(const s of T.secs)s.cols=s.cols.flatMap(k=>timed(k)?[k,col()]:[k])},1);
-  const spare=new Set;let ok=true;for(const s of T.secs){let i=0;for(const k of s.cols){if(k.bar){i=0;continue}if(!timed(k))continue;if(i++%2){spare.add(k);if(filled(k))ok=false}}}
+  if(v===16)return edit(sixteenth,1);
+  const spare=new Set;let ok=true;for(const s of T.secs){let i=0;for(const k of s.cols){if(k.bar){i=0;continue}if(!timed(k)||k.d)continue;if(i++%2){spare.add(k);if(filled(k))ok=false}}}
   if(!ok){$('div').value=16;return toast('יש בטאב תווים בחלקי 16, ולכן אי אפשר לעבור לשמיניות')}
   edit(()=>{T.div=8;cur.c=0;for(const s of T.secs)s.cols=s.cols.filter(k=>!spare.has(k))},1)};
 let taps=[];$('tap').onclick=()=>{const t=performance.now();if(t-taps.at(-1)>2000)taps=[];taps.push(t);if(taps.length>8)taps.shift();
@@ -434,10 +495,10 @@ function pages(){
     const cols=s.cols.slice(0,n),rs=rows(cols,K);
     rs.forEach((r,j)=>{
       const cnt=r[1]-r[0],cw=j<rs.length-1&&cnt>=K*.6?W/cnt:W/K,ly=cols.slice(...r).some(c=>c.ly),ch=cols.slice(...r).some(c=>c.ch),lab=!j&&s.label;
-      const h=(lab?50:0)+O.gap*(.6+(ch?1.2:0)+5+(ly?1.9:.7))+22;
+      const h=(lab?50:0)+O.gap*(.6+(ch?1.2:0)+5+(ly?3.5:2.5))+22;
       if(y+h>PH-M+20){out.at(-1).end=PH;page()}
       if(lab)rtl(s.label,30,600,O.ink);
-      const top=y+O.gap*(.6+(ch?1.2:0));paintRow(x,cols,r,{...O,cw,top});y=top+O.gap*(5+(ly?1.9:.7))+22});
+      const top=y+O.gap*(.6+(ch?1.2:0));paintRow(x,cols,r,{...O,cw,top});y=top+O.gap*(5+(ly?3.5:2.5))+22});
     y+=14;out.at(-1).end=y;
   }
   // a short tab becomes a snug image; PDF pages stay A4
@@ -486,16 +547,16 @@ function ring(r,midi,t,vol,dead){const old=P.v[r];if(old)off(old,t);const p=pluc
   if(dead)g.gain.setTargetAtTime(0,t,.02);src.connect(g).connect(bus);src.start(t);P.v[r]={src,g,base:midi,at:midi,rate:p.rate}}
 function click(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.35:.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}
 function steps(){ // the timed columns in range, each with the marks written just before and after it
-  const out=[];for(const m of range()){const L=T.secs[m.s].cols;let i=0,pre=['','','','','',''];
+  const out=[];for(const m of range()){const L=T.secs[m.s].cols;let i=0,at=0,pre=['','','','','',''];
     for(let c=m.a;c<m.b;c++){const k=L[c];if(!timed(k)){k.n.forEach((v,r)=>{if(v){pre[r]=v;const q=out.at(-1);if(q&&i)q.post[r]=v}});continue}
-      out.push({s:m.s,c,i:i++,n:k.n,pre,post:[]});pre=['','','','','','']}}
+      out.push({s:m.s,c,i:at,d:dur(k),n:k.n,pre,post:[]});pre=['','','','','',''];at+=dur(k);i++}}
   return out}
-const stepDur=()=>60/(T.bpm||90)*4/(T.div||8)/($('speed').value/100);
+const stepDur=k=>60/(T.bpm||90)*k.d/48/($('speed').value/100);
 function tick(){
   if(!P)return;
   while(P.t<ac.currentTime+.18){
     if(P.i>=P.q.length){if($('loop').ariaPressed==='true')P.i=0;else{const p=P;if(!p.end)p.end=setTimeout(()=>P===p&&stop(),(P.t-ac.currentTime)*1000+900);return}}
-    const e=P.q[P.i],t=Math.max(P.t,ac.currentTime+.01),d=stepDur(),[a,b]=(T.meter||'4/4').split('/').map(Number),u=(T.div||8)/b*(b===8&&a%3===0?3:1);
+    const e=P.q[P.i],t=Math.max(P.t,ac.currentTime+.01),d=stepDur(e),u=beat();
     if($('met').ariaPressed==='true'&&e.i%u===0)click(t,e.i===0);
     e.n.forEach((v,r)=>{const hold=P.v[r],go=e.pre[r];if(!v||TEC.test(v))return;
       if(v==='x')return ring(r,OPEN[T.tuning][r]+(+T.capo||0),t,.35,1);
@@ -531,7 +592,7 @@ const base=()=>SITE||(!window.claude&&/^http/.test(location.protocol)?location.h
 const pipe=async(d,z)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(z)).arrayBuffer());
 async function pack(){
   const secs=[];for(const m of range()){const L=T.secs[m.s].cols.slice(m.a,m.b+1),q=secs.at(-1);q&&q.i===m.s?q.c.push(...L):secs.push({i:m.s,c:[...L]})}
-  const j=JSON.stringify([1,T.title,T.artist,T.tuning,+T.capo||0,T.meter||'4/4',T.div||8,T.bpm||90,+$('speed').value,$('loop').ariaPressed==='true'?1:0,secs.map(s=>[T.secs[s.i].label,s.c.map(k=>k.bar?'|':[k.n.join(',').replace(/,+$/,''),k.ch||'',k.ly||''])])]);
+  const j=JSON.stringify([1,T.title,T.artist,T.tuning,+T.capo||0,T.meter||'4/4',T.div||8,T.bpm||90,+$('speed').value,$('loop').ariaPressed==='true'?1:0,secs.map(s=>[T.secs[s.i].label,s.c.map(k=>k.bar?'|':[k.n.join(',').replace(/,+$/,''),k.ch||'',k.ly||'',...(k.d?[k.d]:[])])])]);
   const b=await pipe(j,new CompressionStream('deflate-raw'));return'p'+btoa(String.fromCharCode(...b)).replace(/=+$/,'').replace(/\+/g,'-0').replace(/\//g,'-1')}
 async function unpack(h){
   if(!/^p[A-Za-z0-9-]{8,30000}$/.test(h))return null;
@@ -539,7 +600,7 @@ async function unpack(h){
   const[,title,artist,tuning,capo,meter,div,bpm,sp,loop,secs]=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('deflate-raw'))));
   const str=(v,n)=>String(v??'').slice(0,n),num=(v,a,z,d)=>Number.isFinite(+v)?Math.max(a,Math.min(z,+v)):d,note=v=>TEC.test(v)||v==='x'||/^\d{1,2}$/.test(v)&&+v<=24?v:'';
   return{sp:num(sp,25,150,100),loop:!!loop,T:{id:'clip',title:str(title,80),artist:str(artist,100),tuning:TUN[tuning]?tuning:'std',capo:num(capo,0,11,0),meter:METERS.includes(meter)?meter:'4/4',div:div===16?16:8,bpm:num(bpm,30,260,90),updated:0,
-    secs:secs.slice(0,40).map(([l,c])=>({label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);return o})}))}}}
+    secs:secs.slice(0,40).map(([l,c])=>({label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];return o})}))}}}
 $('lk').hidden=!base();
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
   try{const url=base()+'#'+await pack(),text=(T.title||'טאב לגיטרה')+': אפשר לנגן, לעשות לופ ולשנות מהירות';
