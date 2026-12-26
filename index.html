@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>מחברת טאבים לגיטרה</title>
-<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps a string and a fret to write notes, stamps chords, adds words under the notes, keeps several tabs, marks fretting fingers 1 to 4 above the notes, picks note lengths and triplets that show as rhythm signs under the strings, sets a time signature, plays a chosen range in a guitar sound with loop, speed and metronome, and saves a tab as an image or PDF to send in WhatsApp. A white six-line sheet sits above a dark rosewood fretboard keypad with a cherry-red header. Also known as a guitar tab maker or tab notebook.">
+<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps a string and a fret to write notes, stamps chords, adds words under the notes, keeps several tabs, marks fretting fingers 1 to 4 above the notes, picks note lengths and triplets that show as rhythm signs under the strings, sets a time signature, plays a chosen range in a guitar sound with loop, speed and metronome, and saves a tab as an image or PDF to send in WhatsApp. A white six-line sheet sits above a coloured keypad and header, in a choice of five colour schemes. Also known as a guitar tab maker or tab notebook.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1110);--ink:light-dark(#241312,#f8ebe4);--soft:light-dark(#6f5450,#c4a69e);--line:light-dark(#b9a29d,#73564f);--field:light-dark(#f7efec,#2b1c1a);--red:light-dark(#9c1c2e,#7d1525);--link:light-dark(#9c1c2e,#ff9a9f);--brass:#f4b93a;--wood:#2a1714;--key:#46291f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#15171a,#f1f3f5);--soft:light-dark(#5b626b,#a9b1ba);--line:light-dark(#a9b0b8,#59616a);--field:light-dark(#f1f3f5,#23272c);--dim:#15171a;
+--red:#0f4c5c;--link:light-dark(#0f6a80,#7fd3e6);--brass:#ff9466;--wood:#0b2e38;--key:#17495a;--nav:#103c49;--tech:#22677a;--on:#eef7f8;--pale:#e8f4f5;--press:#15171a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -20,7 +21,7 @@ header small{display:block;font-size:13px;font-weight:400;margin-top:3px}
 header button{padding:0 9px;white-space:nowrap}header h1,header small{white-space:nowrap}
 header button:hover{background:#0003}
 header svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#send{background:var(--brass);color:#241312;font-weight:600;white-space:nowrap;margin-inline-start:6px;padding:0 14px}
+#send{background:var(--brass);color:var(--dim);font-weight:600;white-space:nowrap;margin-inline-start:6px;padding:0 14px}
 main{overflow-y:auto;padding:16px max(16px,calc(50vw - 480px)) 28px}
 main input,main select,dialog input{border:0;border-radius:8px;background:var(--field);min-height:44px;padding:0 12px;width:100%;font-size:16px}
 #title{font-size:clamp(24px,5vw,34px);font-weight:700;background:none;padding:0;min-height:48px}
@@ -34,7 +35,7 @@ section{margin-top:20px}
 .sheet{direction:ltr;border-radius:4px}
 .sheet canvas{display:block;width:100%;cursor:pointer}
 #add{color:var(--link);font-weight:500;padding:0;margin-top:8px}
-footer{background:var(--wood);color:#fdeee3;padding:6px max(10px,calc(50vw - 480px)) max(8px,env(safe-area-inset-bottom,0px))}
+footer{background:var(--wood);color:var(--on);padding:6px max(10px,calc(50vw - 480px)) max(8px,env(safe-area-inset-bottom,0px))}
 .tabs{display:flex;align-items:center}
 .tabs button{border-bottom:3px solid transparent;border-radius:0;font-size:15px}
 .tabs button[aria-selected=true]{border-color:var(--brass);font-weight:600}
@@ -44,37 +45,37 @@ footer{background:var(--wood);color:#fdeee3;padding:6px max(10px,calc(50vw - 480
 .pan[hidden]{display:none}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .grid button,.nav button{background:var(--key);padding:0;font-size:18px;font-weight:600}
-.grid button.t{background:#6b3f2c}
+.grid button.t{background:var(--tech)}
 .grid button small{display:block;font-size:13px;font-weight:400;line-height:1;direction:rtl}
 .grid button.t{line-height:1.05}
 #chords .grid{max-height:142px;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
 #chords p{direction:rtl;margin:10px 0;font-size:15px}
-footer button:active{background:var(--brass)!important;color:#241312}
-#fing p{direction:rtl;margin:12px 0 0;font-size:14px}#fgs{grid-template-columns:repeat(5,minmax(0,1fr))}#fgs button{min-height:56px;font-size:24px}#fgs button:last-child{font-size:15px}#fgs [aria-pressed=true]{background:#fdeee3;color:#241312}
-#lens{margin-bottom:5px}#lens button{background:#3a211b;font-size:14px}#lens button[aria-pressed=true]{background:#fdeee3;color:#241312}#lens svg{height:28px;width:30px;display:block;margin:auto}
+footer button:active{background:var(--brass)!important;color:var(--dim)}
+#fing p{direction:rtl;margin:12px 0 0;font-size:14px}#fgs{grid-template-columns:repeat(5,minmax(0,1fr))}#fgs button{min-height:56px;font-size:24px}#fgs button:last-child{font-size:15px}#fgs [aria-pressed=true]{background:var(--pale);color:var(--press)}
+#lens{margin-bottom:5px}#lens button{background:var(--nav);font-size:14px}#lens button[aria-pressed=true]{background:var(--pale);color:var(--press)}#lens svg{height:28px;width:30px;display:block;margin:auto}
 .nav{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(4,minmax(0,1.35fr));gap:5px;margin-top:6px}
-.nav button{font-size:14px;font-weight:500;background:#3a211b;line-height:1.1}
+.nav button{font-size:14px;font-weight:500;background:var(--nav);line-height:1.1}
 .nav button.a{font-size:20px}
 #words:not([hidden]){display:grid}#words{direction:rtl;gap:8px;grid-template-columns:1fr 2fr;align-content:start}
-#words label{color:#fdeee3}
-#words input{border:0;border-radius:8px;background:#fdf3ec;color:#241312;min-height:44px;padding:0 12px;font-size:16px;width:100%}
+#words label{color:var(--on)}
+#words input{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 12px;font-size:16px;width:100%}
 #words p{grid-column:1/-1;margin:0;font-size:14px}
 #play{direction:rtl;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-bottom:2px}#play[hidden]{display:none}
 #play .r{display:flex;gap:6px;align-items:center}
 #play button{background:var(--key);flex:1;padding:0 8px;font-size:15px;white-space:nowrap}
-#play #go{background:var(--brass);color:#241312;font-weight:700;font-size:17px;flex:1.5}
-#play [aria-pressed=true]{background:#fdeee3;color:#241312;font-weight:600}
+#play #go{background:var(--brass);color:var(--dim);font-weight:700;font-size:17px;flex:1.5}
+#play [aria-pressed=true]{background:var(--pale);color:var(--press);font-weight:600}
 #play .sq{flex:none;width:44px;padding:0;font-size:20px}
 #play input[type=range]{flex:1;accent-color:var(--brass);height:44px;margin:0;direction:ltr}
 #play output{min-width:48px;text-align:center;font-weight:600;direction:ltr}
 #play label{display:flex;gap:6px;align-items:center;font-size:14px;flex:1;white-space:nowrap}
-#play input[type=number],#play select{border:0;border-radius:8px;background:#fdf3ec;color:#241312;min-height:44px;padding:0 8px;font-size:16px;width:100%}
-#play #lk{background:#6b3f2c}
+#play input[type=number],#play select{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 8px;font-size:16px;width:100%}
+#play #lk{background:var(--tech)}
 body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button,.v #add,.v header button,.v .e{display:none!important}
 .v main input{pointer-events:none;background:none;padding:0}.v .sheet canvas{cursor:default}
 #clip{font-size:14px;flex:1.3;line-height:1.2}
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
-dialog::backdrop{background:#1b1110b0}
+dialog::backdrop{background:#0d0f12b0}
 dialog h2{margin:0;font-size:22px;flex:1}
 .dh{display:flex;align-items:center;margin-bottom:10px}
 .big{background:var(--red);color:#fff;font-weight:600;flex:1 1 130px}
@@ -94,6 +95,8 @@ a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-dec
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:600px){header .w,.tabs .w{display:none}.tabs button{padding:0 5px;font-size:14px}.tabs label{font-size:13px}#meta{grid-template-columns:2fr 1fr 1fr}#meta select{padding:0 6px}#meta label:first-child{grid-column:1/-1}.nav button{font-size:13px}}
 @media(max-height:640px){.grid button,.nav button{min-height:36px}.pan{min-height:118px}#chords .grid{max-height:118px}}
+#pal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}#pal span{flex:1 0 100%;font-weight:600}
+#pal button{display:flex;align-items:center;gap:8px;background:var(--field);padding:0 12px}#pal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}#pal i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
 </style></head><body>
 <header>
 <h1><span class="w">מחברת </span>טאבים<small id="stat" role="status"></small></h1>
@@ -150,7 +153,7 @@ a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-dec
 <input id="url" readonly dir="ltr" aria-label="הקישור לקטע" style="margin-top:12px"><p id="smsg" role="status" style="min-height:24px;margin:8px 0 0"></p></dialog>
 <dialog id="lib" aria-labelledby="lh"><div class="dh"><h2 id="lh">הטאבים שלי</h2><button data-close>סגירה</button></div>
 <div class="row"><button class="big" id="new">טאב חדש</button><button class="alt" id="dup">שכפול הטאב הפתוח</button></div>
-<ul id="list"></ul></dialog>
+<ul id="list"></ul><div id="pal"><span>צבעי האפליקציה</span></div></dialog>
 <script>{
 const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -201,6 +204,19 @@ function demo(){
 let R=null,pos=null,V=false,T,cur={s:0,c:0,r:0},undo=[],redo=[],store={},gone=[],last={t:0},high=false;
 const HE=/[\u0590-\u05ff]/,font=(px,w=600)=>`${w} ${px}px Rubik, Arial, sans-serif`;
 
+// name, header, link on light, link on dark, accent, keypad: ground, keys, bottom row, technique keys, its text, pressed key
+const PAL={sea:['ים','#0f4c5c','#0f6a80','#7fd3e6','#ff9466','#0b2e38','#17495a','#103c49','#22677a','#eef7f8','#e8f4f5'],
+ indigo:['כחול לילה','#2b3990','#2b3990','#aab6ff','#6fe0c0','#171d49','#2a3474','#1f2759','#3e4ca0','#eef0fd','#e9ecfd'],
+ graphite:['גרפיט','#2a2d32','#b8401f','#ff9c80','#ff7f5c','#1c1e22','#34383e','#282b30','#4d535b','#f3f4f6','#eceef1'],
+ light:['בהיר','#3b5b8c','#2f5597','#a9c4f5','#ffc233','#e6ebf2','#ffffff','#d5dde8','#c3cfdf','#15171a','#243b5e'],
+ cherry:['בורדו','#9c1c2e','#9c1c2e','#ff9a9f','#f4b93a','#2a1714','#46291f','#3a211b','#6b3f2c','#fdeee3','#fdeee3']};
+let pal='sea';try{const p=localStorage.getItem('guitar-tabs-color');if(PAL[p])pal=p}catch{}
+function paint(p){pal=p;const v=PAL[p],q=document.documentElement.style;
+  for(const[n,c]of Object.entries({red:v[1],link:`light-dark(${v[2]},${v[3]})`,brass:v[4],wood:v[5],key:v[6],nav:v[7],tech:v[8],on:v[9],pale:v[10],press:p==='light'?'#fff':'#15171a'}))q.setProperty('--'+n,c);
+  $('pal').querySelectorAll('button').forEach(b=>b.ariaPressed=String(b.dataset.p===p))}
+$('pal').append(...Object.entries(PAL).map(([p,v])=>{const a=el('i'),c=el('i');a.style.background=v[1];c.style.background=v[4];const b=el('button',{onclick:()=>{paint(p);drawAll();try{localStorage.setItem('guitar-tabs-color',p)}catch{}}},a,c,v[0]);b.dataset.p=p;return b}));
+paint(pal);
+
 /* ---------- drawing: the same painter serves the screen and the exported pages ---------- */
 function rows(cols,k){
   const out=[];let i=0;
@@ -227,7 +243,7 @@ function paintRow(x,cols,[a,b],o){ // o: left, top (first string y), cw, gap, na
       if(!v&&!on)continue;
       x.font=font(fs);const tw=Math.min(o.cw,Math.max(x.measureText(v).width+o.gap*.16,on?o.cw:0));
       x.fillStyle=on?o.brass:o.bg;x.fillRect(X(c)-tw/2,Y(r)-(on?o.gap/2:o.gap*.4),tw,on?o.gap:o.gap*.8);
-      x.fillStyle=on?'#241312':o.ink;x.textAlign='center';x.fillText(v,X(c),Y(r)+1,o.cw)}
+      x.fillStyle=on?'#15171a':o.ink;x.textAlign='center';x.fillText(v,X(c),Y(r)+1,o.cw)}
     if(k.f){const yf=Y(0)-o.gap*1.02;x.strokeStyle=o.ink;x.lineWidth=Math.max(1,o.gap/22);x.beginPath();x.arc(X(c),yf,o.gap*.37,0,7);x.stroke();
       x.font=font(o.gap*.56);x.fillStyle=o.ink;x.textAlign='center';x.fillText(k.f,X(c),yf+1)}
     if(k.ch){x.font=font(fs*.95,700);x.textAlign='left';x.fillStyle=o.red;
@@ -262,7 +278,7 @@ function draw(i){
   const v=views[i];if(!v)return;const g=geo(i),d=Math.min(devicePixelRatio||1,3),H=g.h*g.rs.length;
   v.style.height=H+'px';v.width=Math.round(g.W*d);v.height=Math.round(H*d);
   const x=v.getContext('2d'),css=n=>{v.style.color=`var(--${n})`;return getComputedStyle(v).color};
-  const o={...g,names:names(),bg:css('bg'),ink:css('ink'),soft:css('soft'),line:css('line'),red:css('link'),brass:'#f4b93a',cur:cur.s===i&&!pos&&!V?cur:null,pos:pos?.s===i?pos.c:-1,hl:playTab()&&!V?hlOf(i):null};
+  const o={...g,names:names(),bg:css('bg'),ink:css('ink'),soft:css('soft'),line:css('line'),red:css('link'),brass:css('brass'),cur:cur.s===i&&!pos&&!V?cur:null,pos:pos?.s===i?pos.c:-1,hl:playTab()&&!V?hlOf(i):null};
   x.scale(d,d);
   g.rs.forEach((r,j)=>paintRow(x,T.secs[i].cols,r,{...o,top:g.top+j*g.h}));
 }
@@ -495,7 +511,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 /* ---------- export ---------- */
 const PW=1240,PH=1754,M=70,SC=1.5;
 function pages(){
-  const O={left:M+50,cw:0,gap:32,names:names(),bg:'#ffffff',ink:'#1c1010',soft:'#6f5450',line:'#a8928d',red:'#9c1c2e'},K=36,W=PW-M-O.left,out=[];
+  const O={left:M+50,cw:0,gap:32,names:names(),bg:'#ffffff',ink:'#15171a',soft:'#5b626b',line:'#a0a7af',red:PAL[pal][2]},K=36,W=PW-M-O.left,out=[];
   let x,y;
   const page=()=>{const c=el('canvas',{width:PW*SC,height:PH*SC});x=c.getContext('2d');x.scale(SC,SC);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);out.push({c,end:0});y=M};
   const rtl=(t,px,w,colr)=>{x.font=font(px,w);x.fillStyle=colr;x.direction=HE.test(t)?'rtl':'ltr';x.textAlign='right';x.textBaseline='alphabetic';x.fillText(t,PW-M,y+px,PW-2*M);y+=px*1.4};
