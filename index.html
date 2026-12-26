@@ -35,7 +35,8 @@ section{margin-top:20px}
 .sh{flex-wrap:wrap}.sh input{flex:1 1 110px}.sh button{white-space:nowrap}.gt span{flex:1;font-size:15px;color:var(--soft)}.gt input{font-size:15px;font-weight:400}.gt button[aria-pressed=true]{background:var(--field);color:var(--ink);font-weight:600}
 .v .sh .mu{display:block!important}
 .sheet{direction:ltr;border-radius:4px}
-.sheet canvas{display:block;width:100%;cursor:pointer}
+.sheet canvas{display:block;width:100%;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dragging,.dragging canvas{cursor:grabbing!important;user-select:none}#ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;direction:ltr}#ghost{display:grid}#ghost::before{content:'';position:absolute;inset:0;background:var(--red);border-radius:8px;box-shadow:0 4px 12px #0006}#ghost,#ghost::before{translate:-50% calc(-100% - 14px)}#ghost::before{translate:none}#ghost span{position:relative;color:#fff;font-weight:700;font-size:17px;line-height:1.25;min-width:32px;padding:0 8px;text-align:center}#ghost span:only-child{padding:4px 8px}#ghost.no{opacity:.45}
 #add{color:var(--link);font-weight:500;padding:0;margin-top:8px}
 footer{background:var(--wood);color:var(--on);padding:6px max(10px,calc(50vw - 480px)) max(8px,env(safe-area-inset-bottom,0px))}
 .tabs{display:flex;align-items:center}
@@ -360,11 +361,12 @@ function build(){
       lab.onfocus=()=>keep();lab.oninput=()=>{q.label=lab.value;touch();if(q.par)draw(p)};return lab};
     const mute=p=>{const q=T.secs[p],b=el('button',{className:'mu',textContent:q.mute?'מושתקת':'השתקה',onclick:()=>{q.mute?delete q.mute:q.mute=1;b.textContent=q.mute?'מושתקת':'השתקה';b.ariaPressed=String(!!q.mute);touch();draw(p)}});b.ariaPressed=String(!!q.mute);b.ariaLabel='השתקת '+guitar(p);return b};
     const cv=el('canvas',{tabIndex:0});cv.setAttribute('role','application');cv.setAttribute('aria-label','שורת טאב, ניווט בחיצים והקלדת מספרי סריגים');
-    cv.onclick=e=>{const b=cv.getBoundingClientRect(),q=geo(i),y=e.clientY-b.top,j=Math.min(q.sys.length-1,Math.floor(y/q.h)),yy=y-j*q.h,p=Math.max(0,q.part.findLastIndex(t=>t.off<=yy)),row=q.sys[j],m=row.m[p];
+    cv.onpointerdown=e=>grab(e,i,cv);cv.addEventListener('touchmove',e=>{if(D?.on)e.preventDefault()},{passive:false});cv.oncontextmenu=e=>{if(D?.touch)e.preventDefault()};
+    cv.onpointermove=e=>{if(!D&&!V&&e.pointerType==='mouse'){const t=spot(i,e);cv.style.cursor=t&&used(T.secs[t.s].cols[t.c])&&!T.secs[t.s].cols[t.c].bar?'grab':''}};
+    cv.onclick=e=>{if(dropped)return;const b=cv.getBoundingClientRect(),q=geo(i),y=e.clientY-b.top,j=Math.min(q.sys.length-1,Math.floor(y/q.h)),yy=y-j*q.h,p=Math.max(0,q.part.findLastIndex(t=>t.off<=yy)),row=q.sys[j],m=row.m[p];
       if(m.b<=m.a)return;const u=(e.clientX-b.left-q.left)/row.cw,at=c=>m.xs?m.xs[c]:c-m.a+.5,w=q.part[p],L=T.secs[w.i].cols,up=(w.top-yy)/q.gap;
       if(!P&&up>(w.up?1.5:.5)&&up<(w.up?3:2.2)){let c=-1;for(let t=m.a;t<m.b;t++)if(L[t].ch&&at(t)-.6<=u)c=t;if(c>=0&&(u-at(c))*row.cw<L[c].ch.length*q.gap*.6+6&&showChord(L[c].ch,L[c]))return}
-      if(V)return;let c=m.a;for(let t=m.a;t<m.b;t++)if(Math.abs(at(t)-u)<Math.abs(at(c)-u))c=t;
-      go(q.part[p].i,c,Math.max(0,Math.min(5,Math.round((yy-q.part[p].top)/q.gap))))};
+      if(V)return;const t=spot(i,e);if(t)go(t.s,t.c,t.r)};
     cv.onfocus=()=>{if(!g.includes(cur.s)&&!V)go(i,0,cur.r)};
     g.forEach(()=>views.push(cv));ro.observe(cv.parentNode||cv);
     return el('section',{},el('div',{className:'sh'},name(i,'שם החלק'),
@@ -467,6 +469,40 @@ function dupBar(){
   const part=structuredClone(L.slice(a,b));
   edit(()=>{open?L.splice(b,0,bar(),...part):L.splice(b+1,0,...part,bar())});go(cur.s,b+1,cur.r);
 }
+/* ---------- dragging: a note by its number, a whole column by any other place in it ---------- */
+// the place on sheet i under the pointer; ok says which columns count
+function spot(i,e,ok=()=>true){const b=views[i].getBoundingClientRect(),q=geo(i),y=Math.max(0,e.clientY-b.top),j=Math.min(q.sys.length-1,Math.floor(y/q.h)),yy=y-j*q.h,p=Math.max(0,q.part.findLastIndex(t=>t.off<=yy)),row=q.sys[j],m=row.m[p],w=q.part[p],L=T.secs[w.i].cols;
+  const u=(e.clientX-b.left-q.left)/row.cw,at=c=>m.xs?m.xs[c]:c-m.a+.5;let c=-1;for(let t=m.a;t<m.b;t++)if(ok(L[t])&&(c<0||Math.abs(at(t)-u)<Math.abs(at(c)-u)))c=t;
+  const l=(yy-w.top)/q.gap;return c<0?null:{s:w.i,c,r:Math.max(0,Math.min(5,Math.round(l))),on:l>-.6&&l<5.6}}
+let D=null,dropped=false;
+function grab(e,i,cv){if(V||P||D||e.button||!e.isPrimary)return;const f=spot(i,e);if(!f)return;const k=T.secs[f.s].cols[f.c];if(k.bar||!used(k))return;
+  D={i,from:f,note:f.on&&!!k.n[f.r],x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse',was:{...cur},id:e.pointerId};
+  // a finger that moves at once is scrolling; one that rests first is dragging
+  if(D.touch)D.wait=setTimeout(()=>{lift();navigator.vibrate?.(15)},320)}
+function lift(){D.on=true;const k=T.secs[D.from.s].cols[D.from.c];D.v=D.note?k.n[D.from.r]:'';
+  D.g=el('div',{id:'ghost'},...(D.note?[D.v]:k.n.map(v=>v||'–')).map(v=>el('span',{textContent:v})));document.body.append(D.g);document.body.classList.add('dragging');D.t=setInterval(edge,16);trail({clientX:D.x,clientY:D.y})}
+function edge(){const m=$('main').getBoundingClientRect(),d=D.y<m.top+36?-8:D.y>m.bottom-36?8:0;if(d){$('main').scrollTop+=d;trail({clientX:D.x,clientY:D.y})}}
+function trail(e){D.x=e.clientX;D.y=e.clientY;D.g.style.transform=`translate(${D.x}px,${D.y}px)`;
+  const i=views.indexOf(document.elementFromPoint(D.x,D.y)),k=T.secs[D.from.s].cols[D.from.c],sign=D.note?TEC.test(D.v):isTech(k),t=i<0?null:spot(i,e,q=>q===k||(sign?!q.bar:timed(q)));
+  D.to=t;D.g.classList.toggle('no',!t);const old=cur.s;cur=t?{s:t.s,c:t.c,r:D.note?t.r:D.from.r}:{...D.from};if(old!==cur.s)draw(old);draw(cur.s)}
+function letgo(ok){const d=D;D=null;clearTimeout(d.wait);if(!d.on)return;clearInterval(d.t);d.g.remove();document.body.classList.remove('dragging');dropped=true;setTimeout(()=>dropped=false);
+  const t=d.to,old=cur.s;cur={...d.was};draw(old);if(!ok||!t)return draw(cur.s);
+  if(t.s===d.from.s&&t.c===d.from.c&&(!d.note||t.r===d.from.r))return go(t.s,t.c,d.from.r);
+  let at;edit(()=>{at=d.note?moveNote(d.from,t):moveCol(d.from,t)});drawAll();go(t.s,T.secs[t.s].cols.indexOf(at),d.note?t.r:d.from.r)}
+addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(!D.on){const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);if(D.touch){if(far>10)letgo()}else if(far>5)lift()}if(D?.on)trail(e)});
+addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)letgo(true)});addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id)letgo()});addEventListener('blur',()=>D&&letgo());
+// what was at the target goes back to where the drag began, so nothing is lost and every measure keeps its length
+function moveNote(a,b){const La=T.secs[a.s].cols,Lb=T.secs[b.s].cols,A=La[a.c],B=Lb[b.c],v=A.n[a.r],was=timed(A),d=A.d;
+  if(A===B||!TEC.test(v)||isTech(B)){A.n[a.r]=B.n[b.r];B.n[b.r]=v}
+  else{A.n[a.r]='';const k=col();k.n[b.r]=v;Lb.splice(b.c,0,k);if(!used(A))La.splice(La.indexOf(A),1);if(A.f&&!hit(A))delete A.f;return k}
+  if(!was&&!used(A))La.splice(La.indexOf(A),1);
+  if(A.f&&!hit(A)){if(!B.f&&hit(B))B.f=A.f;delete A.f}
+  if(was&&isTech(A)){delete A.d;La.splice(La.indexOf(A)+1,0,col(0,d?{d}:{}))}
+  return B}
+function moveCol(a,b){const La=T.secs[a.s].cols,Lb=T.secs[b.s].cols,A=La[a.c],B=Lb[b.c];
+  if(isTech(A)){La.splice(a.c,1);Lb.splice(Lb.indexOf(B),0,A);return A}
+  for(const f of['n','ch','ly','f']){const x=A[f],y=B[f];y===undefined?delete A[f]:A[f]=y;x===undefined?delete B[f]:B[f]=x}
+  return B}
 // one copied column: notes, chord name, words and finger, but not its place in a triplet
 let held=null;
 function copyCol(){const k=T.secs[cur.s].cols[cur.c];if(k.bar||!used(k))return toast(k.bar?'זה קו תיבה, צריך לסמן עמודה עם תווים':'העמודה ריקה');
@@ -531,6 +567,7 @@ $('add').onclick=()=>{edit(()=>{R=null;T.secs.push({label:'',cols:bars(N(),2)});
 $('undo').onclick=back;$('redo').onclick=()=>restore(redo,undo);
 addEventListener('keydown',e=>{
   if(V){if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}return}
+  if(D?.on){e.preventDefault();if(e.key==='Escape')letgo();return}
   if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
   if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?$('redo').click():back()}else if(e.code==='KeyY'){e.preventDefault();$('redo').click()}else if(!playTab()&&!String(getSelection())&&(e.code==='KeyC'||e.code==='KeyV')){e.preventDefault();e.code==='KeyC'?copyCol():pasteCol()}return}
   if(e.altKey||(e.target.tagName==='BUTTON'||e.target.type==='checkbox')&&(e.key===' '||e.key==='Enter'))return;
