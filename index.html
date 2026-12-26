@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>מחברת טאבים לגיטרה</title>
-<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps a string and a fret to write notes, stamps chords, adds words under the notes, keeps several tabs, marks fretting fingers 1 to 4 above the notes, picks note lengths and triplets that show as rhythm signs under the strings, sets a time signature, writes up to three guitars that play together, plays a chosen range in a guitar sound with loop, speed and metronome, and saves a tab as an image or PDF to send in WhatsApp. A white six-line sheet sits above a coloured keypad and header, in a choice of five colour schemes. Also known as a guitar tab maker or tab notebook.">
+<meta name="claude:search" content="A guitar tablature editor in Hebrew. The person taps strings and frets, sets note lengths, triplets, chords, words and finger numbers, writes up to three guitars that play together, and imports Guitar Pro, MusicXML or plain text tabs. It plays a range in a guitar sound with loop, speed and metronome, and saves a tab as an image, PDF or playable link for WhatsApp. A white six-line sheet sits above a coloured keypad, in five colour schemes. Also known as a guitar tab maker or tab notebook.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:type" content="website"><meta property="og:site_name" content="מחברת טאבים"><meta property="og:title" content="טאב לגיטרה שאפשר לנגן"><meta property="og:description" content="השמעה, לופ ושינוי מהירות. נפתח בדפדפן, בלי התקנה."><meta property="og:url" content="https://eyal1980.github.io/guitar-tabs/"><meta property="og:image" content="https://eyal1980.github.io/guitar-tabs/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
@@ -90,6 +90,7 @@ body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button,.v #add,.v header button,.
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
 dialog::backdrop{background:#0d0f12b0}
 dialog h2{margin:0;font-size:22px;flex:1}
+#imp p{margin:8px 0 14px;font-size:15px}#ifrom .big,#imp .alt,#igo{width:100%}#ifrom .big{min-height:52px}#imp label[for]{display:block;font-weight:500;margin-bottom:6px}#itext{width:100%;border:0;border-radius:8px;background:var(--field);color:inherit;padding:10px;font:14px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical;margin-bottom:8px;white-space:pre;overflow:auto}#iname{font-weight:600}#iparts{max-height:40vh;overflow:auto;margin-bottom:12px}#iparts label{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line)}#iparts input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--brass)}#imsg{min-height:22px;margin:10px 0 0!important}#inotes{margin:0;padding-inline-start:20px}#inotes li{margin-bottom:8px}
 /* the chord sheet is black on white in every colour scheme and at night */
 #cho{color-scheme:light;width:min(360px,calc(100vw - 24px))}#cplay{background:#23272c;color:#f1f3f5}#cadd{background:var(--brass);color:var(--dim)}#cho .dh{direction:ltr}#cn{font-size:34px}#dia svg{display:block;width:min(270px,76vw);max-height:56dvh;margin:auto;overflow:visible}#cp{margin:6px 0 12px;text-align:center;font-size:15px;color:var(--soft)}#cp:empty{display:none}
 .dh{display:flex;align-items:center;margin-bottom:10px}
@@ -171,8 +172,14 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <div class="row"><a class="big" id="wa" target="_blank" rel="noopener">פתיחת וואטסאפ</a><button class="alt" id="cl">העתקת הקישור</button></div>
 <input id="url" readonly dir="ltr" aria-label="הקישור לקטע" style="margin-top:12px"><p id="smsg" role="status" style="min-height:24px;margin:8px 0 0"></p></dialog>
 <dialog id="lib" aria-labelledby="lh"><div class="dh"><h2 id="lh">הטאבים שלי</h2><button data-close>סגירה</button></div>
-<div class="row"><button class="big" id="new">טאב חדש</button><button class="alt" id="dup">שכפול הטאב הפתוח</button></div>
+<div class="row"><button class="big" id="new">טאב חדש</button><button class="alt" id="import">ייבוא מקובץ או טקסט</button><button class="alt" id="dup">שכפול הטאב הפתוח</button></div>
 <ul id="list"></ul><div id="pal"><span>צבעי האפליקציה</span></div></dialog>
+<dialog id="imp" aria-labelledby="ih"><div class="dh"><h2 id="ih">ייבוא טאב</h2><button data-close>סגירה</button></div>
+<div id="ifrom"><button class="big" id="ichoose">בחירת קובץ</button><p>Guitar Pro (‎.gp, .gp3, .gp4, .gp5, .gpx), ‏MusicXML או קובץ טקסט. אפשר גם לגרור קובץ לחלון.</p><input type="file" id="ifile" hidden>
+<label for="itext">או הדבקה של טאב כתוב, או של קישור מהאפליקציה</label><textarea id="itext" dir="ltr" rows="7" spellcheck="false" placeholder="e|-----0---|&#10;B|---1---1-|&#10;G|-0-------|"></textarea><button class="alt" id="ipaste">ייבוא מההדבקה</button></div>
+<div id="ipick" hidden><p id="iname"></p><p>אילו גיטרות להכניס? אפשר עד שלוש, והן ינוגנו יחד.</p><div id="iparts"></div><button class="big" id="igo">ייבוא כטאב חדש</button></div>
+<p id="imsg" role="status"></p></dialog>
+<dialog id="idone" aria-labelledby="idh"><div class="dh"><h2 id="idh">הטאב יובא</h2><button data-close>סגירה</button></div><p>כדאי לדעת:</p><ul id="inotes"></ul></dialog>
 <dialog id="cho" aria-labelledby="cn"><div class="dh"><h2 id="cn" dir="ltr"></h2><button data-close>סגירה</button></div>
 <div id="dia"></div><p id="cp"></p>
 <div class="row"><button class="big" id="cadd">הוספה לטאב</button><button class="alt" id="cplay">השמעה</button></div></dialog>
@@ -180,7 +187,7 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // strings run from the highest (top line) to the lowest
-const TUN={std:['רגיל (E A D G B E)','e B G D A E'],dropd:['Drop D','e B G D A D'],half:['חצי טון למטה','eb Bb Gb Db Ab Eb'],dadgad:['DADGAD','d A G D A D'],openg:['Open G','d B G D G D']};
+const TUN={std:['רגיל (E A D G B E)','e B G D A E'],dropd:['Drop D','e B G D A D'],half:['חצי טון למטה','eb Bb Gb Db Ab Eb'],dadgad:['DADGAD','d A G D A D'],openg:['Open G','d B G D G D'],whole:['טון למטה','d A F C G D'],dropcs:['Drop C#','eb Bb Gb Db Ab Db'],dropc:['Drop C','d A F C G C'],opend:['Open D','d A F# D A D'],opene:['Open E','e B G# E B E']};
 const CH={Em:'022000',E:'022100',Am:'x02210',A:'x02220',C:'x32010',G:'320003',D:'xx0232',Dm:'xx0231',F:'133211',Bm:'x24432',B7:'x21202',E7:'020100',A7:'x02020',D7:'xx0212',G7:'320001',Am7:'x02010',Em7:'022030',Cadd9:'x32030',Fmaj7:'xx3210',Dsus4:'xx0233',Asus2:'x02200','F#m':'244222',Bb:'x13331',Gm:'355333',Cm:'x35543','C#m':'x46654',B:'x24442','G#m':'466444',C7:'x32310',Cmaj7:'x32000',Csus4:'x33011',Dm7:'xx0211',Dmaj7:'xx0222',Dsus2:'xx0230',Eadd9:'022102',Fsus2:'xx3013',Gmaj7:'320002',Gsus4:'330013',Gsus2:'3x0233',Gadd9:'320203'};
 // any other chord is a movable shape: root on the low E string or on the A string, whichever sits lower on the neck
 const KINDS=['','m','7','m7','maj7','sus4','sus2','add9'],ONE={'':'022100',m:'022000',7:'020100',m7:'020000',maj7:'021100',sus4:'022200'},ONA={'':'x02220',m:'x02210',7:'x02020',m7:'x02010',maj7:'x02120',sus4:'x02230',sus2:'x02200',add9:'x02420'};
@@ -213,7 +220,7 @@ const signs=s=>s.replace(/#/g,'♯').replace(/(^|\/)([A-G])b/g,'$1$2♭').replac
 const col=(n,x={})=>({n:n||['','','','','',''],...x}),bar=()=>col(0,{bar:1});
 const blank=k=>Array.from({length:k},()=>col());
 // one column is one step (an eighth, or a sixteenth); bars and columns holding only h p b / \\ ~ take no time
-const METERS=['4/4','3/4','2/4','6/8','12/8','5/4','7/8'],TEC=/^[hpb\/\\~]$/;
+const METERS=['4/4','3/4','2/4','6/8','12/8','5/4','7/8','9/8','3/8','6/4'],TEC=/^[hpb\/\\~]$/;
 const isTech=k=>{const v=k.n.filter(Boolean);return v.length>0&&v.every(x=>TEC.test(x))},timed=k=>!k.bar&&!isTech(k);
 const per=(m,d)=>{const[a,b]=m.split('/');return a*d/b},N=()=>per(T.meter||'4/4',T.div||8);
 const bars=(n,k)=>Array.from({length:k},()=>[...blank(n),bar()]).flat();
@@ -599,12 +606,15 @@ function local(){if(V)return true;try{localStorage.setItem(KEY,JSON.stringify({s
 function stat(s){$('stat').textContent=s}
 function touch(){if(V)return;T.updated=Date.now();store[T.id]={...T,dirty:1};const ok=local();
   stat(coll?'שמירה…':ok?'נשמר במכשיר':'לא נשמר, כדאי לייצא');clearTimeout(timer);timer=setTimeout(push,900)}
+// a whole imported song is long, so its plain columns are stored as text; one tab that fails to save must not hold back the others
+const slim=t=>JSON.stringify(t).length<60000?t:{...t,secs:t.secs.map(s=>({...s,cols:s.cols.map(k=>k.bar&&Object.keys(k).length===2?'|':Object.keys(k).length===1?k.n.join(','):k)}))},
+  full=t=>({...t,secs:t.secs.map(s=>({...s,cols:s.cols.map(k=>k==='|'?bar():typeof k==='string'?{n:k.split(',')}:k)}))});
 async function push(){
   if(!coll||busy)return;busy=true;let fail=false;
   try{
     for(const id of[...gone]){await coll.doc(id).delete();gone=gone.filter(x=>x!==id)}
     for(const id of Object.keys(store)){const t=store[id];if(!t?.dirty)continue;const{dirty,...body}=t;
-      await coll.doc(id).set(structuredClone(body));if(store[id]?.updated===body.updated)delete store[id].dirty}
+      try{await coll.doc(id).set(structuredClone(slim(body)));if(store[id]?.updated===body.updated)delete store[id].dirty}catch(e){fail=true;console.warn('save',e?.code)}}
   }catch(e){fail=true;console.warn('save',e?.code)}
   busy=false;local();
   stat(fail?'נשמר במכשיר בלבד':'נשמר');
@@ -616,7 +626,7 @@ function incoming(q){
   const seen={};
   for(const d of q.docs){const b=d.data();seen[d.id]=1;
     if(!b?.secs?.length||gone.includes(d.id))continue;const mine=store[d.id];
-    if(!mine||b.updated>mine.updated)store[d.id]={...structuredClone(b),id:d.id}}
+    if(!mine||b.updated>mine.updated)store[d.id]={...full(structuredClone(b)),id:d.id}}
   for(const id of Object.keys(store))if(!seen[id]&&!store[id].dirty&&!busy)delete store[id];
   const first=cloud==='wait';cloud='on';
   const open=store[T.id];
@@ -705,7 +715,7 @@ function hlOf(i){if(!R)return null;const m=range().flatMap(x=>x.v).filter(x=>x.s
 function clip(){const m=measures(),k=range();$('clip').textContent=!m.length?'אין עדיין תווים':R?(k.length===1?`תיבה ${R[0]+1}`:`תיבות ${R[0]+1} עד ${R[0]+k.length}`)+` מתוך ${m.length}`:`כל הטאב, ${m.length} תיבות`}
 function mark(end){const m=measures();let i=m.findIndex(x=>x.s>cur.s||x.v.some(q=>q.s===cur.s&&q.b>=cur.c));if(i<0)i=m.length-1;if(i<0)return;
   R=R||[0,m.length-1];R=end?[Math.min(R[0],i),i]:[i,Math.max(R[1],i)];again();clip();drawAll()}
-const OPEN={std:[64,59,55,50,45,40],dropd:[64,59,55,50,45,38],half:[63,58,54,49,44,39],dadgad:[62,57,55,50,45,38],openg:[62,59,55,50,43,38]};
+const OPEN={std:[64,59,55,50,45,40],dropd:[64,59,55,50,45,38],half:[63,58,54,49,44,39],dadgad:[62,57,55,50,45,38],openg:[62,59,55,50,43,38],whole:[62,57,53,48,43,38],dropcs:[63,58,54,49,44,37],dropc:[62,57,53,48,43,36],opend:[62,57,54,50,45,38],opene:[64,59,56,52,47,40]};
 let ac=null,bus,cache={},P=null;
 function pluck(m){ // Karplus-Strong
   if(cache[m])return cache[m];const sr=ac.sampleRate,f=440*2**((m-69)/12),n=Math.max(2,Math.floor(sr/f-.5)),len=Math.round(sr*3),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),x=new Float32Array(n);
@@ -793,10 +803,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 
 /* ---------- a link that carries the clip itself, after the #, in letters, digits and hyphens only ---------- */
 /* the short form of a clip link: the tab as compact text, squeezed by a predictor that already knows what tabs look like.
-   Sent links depend on every constant, list and word here: never change them, add a new letter for a new form. */
+   Sent links depend on every constant, list and word here: never change them, only add to the end of a list (ten at most), or add a new letter for a new form. */
 const Q={
   AB:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
-  TUN:['std','dropd','half','dadgad','openg'],MET:['4/4','3/4','2/4','6/8','12/8','5/4','7/8'],PAL:['sea','indigo','graphite','light','cherry'],
+  TUN:['std','dropd','half','dadgad','openg','whole','dropcs','dropc','opend','opene'],MET:['4/4','3/4','2/4','6/8','12/8','5/4','7/8','9/8','3/8','6/4'],PAL:['sea','indigo','graphite','light','cherry'],
   WARM:'תרגיל פריטה\nשיר\n000000,90,100\n-פתיחה\t."Am"E0D2C2B1A0B1C2D2|."C"E3D2C0B1A0B1C0D2|F3"G"D0C0B0A3B0C0D0|F0"Em"D2C0B0A0B0C0D2|\n-בית\ta0b1c2d2E0"Am".......|a0b1c0d2E3"C".......|a3b0c0d0e2F3"G".......|a2b3c2D0"D".......|a1b1c2d3e3F1"F"...|a2b3c4d4E2"Bm"...|\n-פזמון\tC6..C6.C7C9.C6..C6.C7C9.|C9..C9.B7B9.B10...B7^gC9^gC7^g|\n-סולו\tC5ChC7.C5.C7C/C9C~.|B8BbB10.B8.C9CpC7.C5...|\n+גיטרה 2\tE0...E0...E2...EhE4...|E2...............|................|F0.F0.F3.F0.|F0F0F3F0F5F3F0F0|\n-מעבר\tE0E2D0D2D0E2E0.|E3E3E3E3E5E5E5E5|D2\'1D4\'3C2\'1C4\'4|\n-סיום\ta0b1c2d2E0"Am"................|\n010010,120,100\n The Cure Solo Intro Verse Chorus Riff',
   text(o){const c=(s,x)=>String(s??'').replace(x,' '),out=[c(o.title,/[\0-\x1f]/g),c(o.artist,/[\0-\x1f]/g),
       ''+Math.max(0,Q.TUN.indexOf(o.tuning))+(+o.capo||0).toString(36)+Math.max(0,Q.MET.indexOf(o.meter))+(o.div===16?1:0)+(o.loop?1:0)+Math.max(0,Q.PAL.indexOf(o.look))+','+o.bpm+','+o.speed+(o.mix?','+o.mix.flat().join():'')];
@@ -856,7 +866,7 @@ async function unpack(h){
     [,title,artist,tuning,capo,meter,div,bpm,sp,loop,secs,look,mix]=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('deflate-raw'))))}
   const str=(v,n)=>String(v??'').slice(0,n),num=(v,a,z,d)=>Number.isFinite(+v)?Math.max(a,Math.min(z,+v)):d,note=v=>TEC.test(v)||v==='x'||/^\d{1,2}$/.test(v)&&+v<=24?v:'';
   return{sp:num(sp,25,150,100),loop:!!loop,look:Object.hasOwn(PAL,look)?look:null,T:{id:'clip',...(Array.isArray(mix)?{mix:[0,1,2,3].map(i=>[num(mix[i]?.[0],0,150,100),mix[i]?.[1]?1:0])}:{}),title:str(title,80),artist:str(artist,100),tuning:TUN[tuning]?tuning:'std',capo:num(capo,0,11,0),meter:METERS.includes(meter)?meter:'4/4',div:div===16?16:8,bpm:num(bpm,30,260,90),updated:0,
-    secs:secs.slice(0,40).map(([l,c,par,mute],i)=>({...(par&&i?{par:1}:{}),...(mute?{mute:1}:{}),label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];if([1,2,3,4].includes(k[4])&&hit(o))o.f=String(k[4]);return o})}))}}}
+    secs:secs.slice(0,400).map(([l,c,par,mute],i)=>({...(par&&i?{par:1}:{}),...(mute?{mute:1}:{}),label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];if([1,2,3,4].includes(k[4])&&hit(o))o.f=String(k[4]);return o})}))}}}
 $('lk').hidden=$('play2').hidden=!base();$('lk2').onclick=()=>{$('exp').close();$('lk').click()};
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
   try{const url=base()+(SITE&&card()?card()+'/':'')+'#'+await pack(),name=(T.title||'טאב לגיטרה').trim(),text='🎸 '+name;
@@ -892,6 +902,118 @@ async function out(files){
 $('png').onclick=()=>out(ready.png.map((b,i,a)=>new File([b],name()+(a.length>1?' '+(i+1):'')+'.png',{type:'image/png'})));
 $('pdf').onclick=()=>out([new File([ready.pdf],name()+'.pdf',{type:'application/pdf'})]);
 $('copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':ready.png[0]})]);say('התמונה הועתקה. אפשר להדביק אותה ישירות בצ׳אט בוואטסאפ.')}catch{say('ההעתקה חסומה כאן. אפשר להשתמש בכפתור "תמונה".')}};
+
+/* ---------- import: Guitar Pro and MusicXML through alphaTab, loaded only when needed; plain text tabs right here ---------- */
+const ALPHA=['https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js','sha384-6xxxZBQ25tRZmoEn3kquC5YX6UFZab3KX1ITou+AMN3K5fdaREO8CSsgm1AcUlm+'];
+let alpha=null;const library_=()=>alpha=alpha||new Promise((ok,no)=>{const s=el('script',{src:ALPHA[0],integrity:ALPHA[1],crossOrigin:'anonymous',onload:()=>ok(window.alphaTab),onerror:()=>{alpha=null;s.remove();no(new Error('net'))}});document.head.append(s)});
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+// a part is {name, bars:[[event]], open?}; an event is {t, n:[6], next?:{string:sign}, now?:{string:sign}, ch?, ly?, f?} with t in ticks, 48 to a quarter
+function fromScore(sc){
+  const mb=sc.masterBars,notes=new Set,parts=[];
+  for(const tr of sc.tracks)for(const st of tr.staves){
+    if(st.isPercussion||tr.percussionArticulations?.length)continue;
+    const open=st.stringTuning?.tunings?.length?[...st.stringTuning.tunings]:null,k=open?.length||0,bass=k===4||k===5&&open[4]<35,shift=bass?2:0,guess=!open;let lost=0,any=false;
+    const bars=st.bars.map(bar=>{const by=new Map;
+      for(const v of bar.voices)for(const b of v.beats){if(b.graceType||b.isEmpty)continue;const t=Math.round(b.displayStart/20),e=by.get(t)||{t,n:['','','','','','']};
+        const place=x=>{if(!guess){const r=k-x.string+shift;return r>=0&&r<6?[r,x.fret]:null}
+          let best=null;OPEN.std.forEach((o,r)=>{const f=x.realValue-o;if(f>=0&&f<=20&&!e.n[r]&&(!best||f<best[1]))best=[r,f]});return best};
+        for(const x of[...b.notes].sort((p,q)=>q.realValue-p.realValue)){if(x.isTieDestination)continue;const at=place(x);if(!at||at[1]>24){lost++;continue}
+          const[r,f]=at;e.n[r]=x.isDead?'x':String(f);any=true;
+          const to=x.hammerPullDestination||x.slideTarget;if(to&&!x.isDead)(e.next=e.next||{})[r]=x.hammerPullDestination?to.fret>=x.fret?'h':'p':to.fret>=x.fret?'/':'\\';
+          else if(x.hasBend&&x.bendPoints?.some(p=>p.value>0))(e.now=e.now||{})[r]='b';else if(x.vibrato||b.vibrato)(e.now=e.now||{})[r]='~';
+          if(x.leftHandFinger>=1&&x.leftHandFinger<=4)e.f=String(x.leftHandFinger)}
+        if(b.chord?.name)e.ch=b.chord.name.slice(0,10);const w=b.lyrics?.find(Boolean);if(w)e.ly=w.trim().slice(0,40);
+        if(e.n.some(Boolean)||e.ch||e.ly)by.set(t,e)}
+      return[...by.values()].sort((a,b)=>a.t-b.t)});
+    if(any)parts.push({name:(tr.name||'').trim()||'גיטרה',bars,open:guess?OPEN.std:bass?[64,59,...open.slice(0,4).map(x=>x+12)]:k<6?null:open.slice(0,6),capo:st.capo||0,bass,guess,lost,cut:k>6})}
+  const lens=mb.map(m=>Math.max(12,Math.round(m.calculateDuration(true)/20))),count={};mb.forEach(m=>{const s=m.timeSignatureNumerator+'/'+m.timeSignatureDenominator;count[s]=(count[s]||0)+1});
+  let meter=Object.entries(count).sort((a,b)=>b[1]-a[1])[0]?.[0]||'4/4';if(!METERS.includes(meter)){const[a,b]=meter.split('/'),len=a/b;meter=METERS.find(m=>{const[x,y]=m.split('/');return x/y===len})||'4/4'}
+  if(Object.keys(count).length>1)notes.add('המשקל משתנה באמצע, ובאפליקציה יש משקל אחד. אורך התיבות נשמר.');
+  if(mb.some(m=>m.isRepeatStart||m.repeatCount>0||m.alternateEndings))notes.add('סימני חזרה לא מיובאים, כל תיבה מופיעה פעם אחת.');
+  if(mb.some((m,i)=>i&&m.tempoAutomations?.some(a=>Math.abs(a.value-sc.tempo)>1)))notes.add('הטמפו משתנה באמצע, ונלקח הטמפו של ההתחלה.');
+  return{title:sc.title||'',artist:sc.artist||'',bpm:sc.tempo||90,meter,lens,marks:mb.map(m=>m.section?(m.section.text||m.section.marker||'').trim():''),parts,notes:[...notes]}}
+
+const CHORD=/^[A-G][#b♯♭]?(?:maj|min|m|M|dim|aug|sus|add)*\d*(?:sus\d|add\d+|maj\d|[#b]\d+)*(?:\/[A-G][#b]?)?$/;
+function fromText(txt){
+  const L=txt.replace(/\r\n?/g,'\n').replace(/[–—−]/g,'-').replace(/\t/g,'    ').split('\n'),isTab=l=>(l.match(/-/g)||[]).length>=4&&/^\s*[A-Ga-g]?[#b]?\s*[|:\]\[-]?[-\d\s|hpbrtsvxXPHTS~\/\\()<>^*=.:%]*$/.test(l.replace(/\|[^|\-]*$/,'|'));
+  const bars=[],marks=[],lens=[],labels=[];let mark='',exact=false;
+  for(let i=0;i<L.length;i++){
+    if(!isTab(L[i])){const m=/^\s*\[?\s*((?:intro|verse|pre-?chorus|chorus|bridge|solo|outro|riff|interlude|פתיחה|בית|פזמון|סולו|מעבר|סיום)[^\]:]*)/i.exec(L[i]);if(m)mark=m[1].trim().slice(0,40);continue}
+    let e=i;while(e<L.length&&isTab(L[e]))e++;const block=L.slice(i,e),k=block.length>=6?6:block.length===4?4:0,above=L[i-1]||'';i=e-1;if(!k)continue;
+    for(let from=0;from+k<=block.length;from+=k){
+      const rows=block.slice(from,from+k),cuts=rows.map(l=>/^\s*[A-Ga-g]?[#b]?\s*/.exec(l)[0].length),at=Math.max(...cuts),W=Math.max(...rows.map(l=>l.trimEnd().length)),put=k===4?2:0;
+      if(!labels.length)labels.push(...rows.map(l=>l.trim()[0]||''));
+      const lines=[];for(let c=at;c<W;c++)if(rows.filter(l=>/[|\]]/.test(l[c]||'')).length>=k-2)lines.push(c);
+      const inner=lines.filter((c,j)=>c-(lines[j-1]??-9)>1),edges=[inner[0]===at?at:at-1,...inner.filter(c=>c>at)];if(edges.at(-1)<W-2)edges.push(W);
+      const names=[...above.matchAll(/\S+/g)],ch=names.length&&names.filter(m=>CHORD.test(m[0])).length>=names.length*.6?names.filter(m=>CHORD.test(m[0])):[];
+      for(let j=0;j+1<edges.length;j++){const a=edges[j]+1,b=edges[j+1],ev=new Map,get=c=>{if(!ev.has(c))ev.set(c,{x:c,n:['','','','','','']});return ev.get(c)};
+        rows.forEach((l,q)=>{const r=q+put;let prev=null;for(let c=a;c<b;){const s=l[c]||'',num=/^\d+/.exec(l.slice(c,Math.min(b,c+2)));
+          if(num){const v=+num[0]<=24?num[0]:s;prev=get(c);prev.n[r]=String(+v);c+=v.length;continue}
+          if(/[xX]/.test(s)){prev=get(c);prev.n[r]='x'}
+          else if(prev&&/[hHpPtTsS\/\\]/.test(s))(prev.next=prev.next||{})[r]={t:'h',s:'/'}[s.toLowerCase()]||s.toLowerCase();
+          else if(prev&&/[b^]/.test(s)){(prev.now=prev.now||{})[r]='b';const m=/^[b^]\(?\d*\)?(?:r\(?\d*\)?)?/.exec(l.slice(c,b));c+=m[0].length;continue}
+          else if(prev&&/[~v]/.test(s)&&!prev.now?.[r])(prev.now=prev.now||{})[r]='~';
+          c++}});
+        const E=[...ev.values()].sort((p,q)=>p.x-q.x);if(!E.length&&b-a<4)continue;
+        for(const m of ch){if(m.index<a-1||m.index>=b)continue;const e=E.reduce((p,q)=>!p||Math.abs(q.x-m.index)<Math.abs(p.x-m.index)?q:p,null);if(e&&!e.ch)e.ch=m[0].replace('♯','#').replace('♭','b').slice(0,10)}
+        bars.push({E,a,w:b-a});marks.push(mark);mark=''}
+    }}
+  if(!bars.length)return null;
+  // text has no lengths: a note's place inside its measure is the only hint, read on a grid of sixteenths
+  const lead=Math.min(...bars.filter(b=>b.E.length).map(b=>b.E[0].x-b.a),2),out=[],mk=[];
+  bars.forEach((b,i)=>{if(b.E.length>16){for(let j=0;j<b.E.length;j+=8){out.push(b.E.slice(j,j+8).map((e,q)=>({...e,t:q*24})));mk.push(j?'':marks[i]);lens.push(192)}return}
+    let p=-1;const s=b.E.map(e=>p=Math.max(p+1,Math.round((e.x-b.a-lead)/Math.max(1,b.w-lead)*16)));for(let q=s.length-1,m=15;q>=0;q--,m--)s[q]=Math.min(s[q],m);
+    out.push(b.E.map((e,q)=>({...e,t:s[q]*12})));mk.push(marks[i]);lens.push(192)});
+  const low=(labels[5]||'').toUpperCase(),name=labels.map(x=>x.toUpperCase()).join(''),open=name==='DAGDAD'?OPEN.dadgad:name==='DBGDGD'?OPEN.openg:low==='D'?name[0]==='D'?null:OPEN.dropd:null;
+  return{title:'',artist:'',bpm:90,meter:'4/4',lens,marks:mk,parts:[{name:'גיטרה',bars:out,open,capo:+(/capo\D{0,12}(\d+)/i.exec(txt)?.[1]||0),bass:labels.length===4}],notes:['בטאב כתוב אין אורכי תווים, ולכן הקצב הוא הערכה לפי המרווחים. כדאי להאזין ולתקן.']}}
+
+// parts chosen by the person become sections of at most eight measures, split where the file names a new part
+function toTab(src,pick,name){
+  const P0=pick.map(i=>src.parts[i]),first=P0.find(p=>p.open&&!p.bass)||P0.find(p=>p.open),notes=[...src.notes];let tuning='std';
+  if(first){const near=Object.entries(OPEN).map(([k,o])=>[k,o.reduce((s,x,i)=>s+Math.abs(x-first.open[i]),0)]).sort((a,b)=>a[1]-b[1])[0];tuning=near[0]}
+  let far=0;for(const p of P0)if(p.open&&!same(p.open,OPEN[tuning]))for(const b of p.bars)for(const e of b)e.n=e.n.map((v,r)=>{if(!/^\d/.test(v))return v;const f=+v+p.open[r]-OPEN[tuning][r];if(f<0||f>24){far++;return v}return String(f)});
+  if(P0.some(p=>p.open&&!same(p.open,OPEN[tuning])))notes.push('יש בקובץ כיוון אחר, והסריגים הותאמו לכיוון '+TUN[tuning][0]+' כדי שהצליל יישאר נכון.'+(far?' '+far+' תווים לא התאימו ונשארו כמו בקובץ.':''));
+  if(P0.some(p=>p.bass))notes.push('בס נכתב על ארבעת המיתרים הנמוכים, ונשמע אוקטבה גבוה יותר.');if(P0.some(p=>p.guess))notes.push('בקובץ יש תווים בלי סריגים, והמיקום על הגיטרה נבחר אוטומטית.');
+  if(P0.some(p=>p.cut||p.lost))notes.push('תווים מחוץ לשישה מיתרים או 24 סריגים לא יובאו.');
+  const g8=P0.every(p=>p.bars.every(b=>b.every(e=>e.t%24===0||e.t%16===0))),div=g8?8:16,g=192/div;
+  const sign=o=>{const k=col();for(const r in o)k.n[r]=o[r];return k};
+  const build=(ev,len,carry)=>{const out=[];
+    for(let b=0;b<len;b+=48){const w=Math.min(48,len-b),E=ev.filter(e=>e.t>=b&&e.t<b+w),off=E.map(e=>e.t-b),step=off.every(x=>x%g===0)&&w%g===0?g:w===48&&off.every(x=>x%16===0)?16:0;
+      const at=step?Array.from({length:w/step},(_,i)=>i*step):[...new Set([0,...off])];
+      at.forEach((x,i)=>{const e=E.find(q=>q.t-b===x),d=step?step:(at[i+1]??w)-x;if(e&&carry.o){out.push(sign(carry.o));carry.o=null}
+        const k=col(e?[...e.n]:0);if(e?.ch)k.ch=e.ch;if(e?.ly)k.ly=e.ly;if(e?.f)k.f=e.f;if(!step||step===16)k.d=d;out.push(k);if(e?.now)out.push(sign(e.now));if(e?.next)carry.o=e.next})}
+    out.push(bar());return out};
+  const total=Math.min(400,src.lens.length),cuts=[];for(let i=0,n=0;i<total;i++,n++)if(!i||src.marks[i]||n>=8){cuts.push(i);n=0}
+  const carry=P0.map(()=>({o:null})),secs=[];let mark='';
+  cuts.forEach((a,c)=>{const b=cuts[c+1]??total,m=src.marks[a];if(m)mark=m;const label=m||(total<=8?'':(mark?mark+', ':'')+(b-a>1?`תיבות ${a+1} עד ${b}`:`תיבה ${a+1}`));
+    P0.forEach((p,q)=>{const cols=[];for(let i=a;i<b;i++)cols.push(...build(p.bars[i]||[],src.lens[i],carry[q]));secs.push({label:q?p.name.slice(0,40):label.slice(0,40),cols,...(q?{par:1}:{})})})});
+  const title=(src.title||name||'טאב מיובא').trim().slice(0,80);
+  return{tab:{...fresh(),title,artist:src.artist.slice(0,100),tuning,capo:Math.max(0,Math.min(11,P0[0].capo||0)),meter:src.meter,div,bpm:Math.max(30,Math.min(260,Math.round(src.bpm))),secs},notes}}
+
+let src=null,srcName='';const isay=t=>$('imsg').textContent=t;
+function askParts(s,name){src=s;srcName=name;const one=s.parts.length===1;$('ipick').hidden=false;$('ifrom').hidden=true;
+  $('iname').textContent=[s.title||name,s.artist].filter(Boolean).join(', ')+` (${s.lens.length} תיבות)`;
+  $('iparts').replaceChildren(...s.parts.map((p,i)=>{const c=el('input',{type:'checkbox',checked:one||!i,value:i,onchange:()=>{const on=[...$('iparts').querySelectorAll(':checked')];if(on.length>3)c.checked=false;isay(on.length>3?'אפשר לבחור עד שלוש גיטרות.':'');$('igo').disabled=!$('iparts').querySelector(':checked')}});
+    return el('label',{},c,el('span',{textContent:p.name+(p.bass?' (בס)':'')}))}));$('igo').disabled=false;isay('')}
+async function readTab(bytes,name){
+  const clean=name.replace(/\.[^.]+$/,'');isay('הקובץ נקרא…');
+  try{const h=bytes[0]===0x50&&bytes[1]===0x4b,z=new TextDecoder('latin1').decode(bytes.slice(0,60)),gp=h||/FICHIER GUITAR|BCFZ|BCFS/.test(z)||/\.(gp[345x]?|gtp)$/i.test(name),head=new TextDecoder().decode(bytes.slice(0,4000)),xml=/<score-(partwise|timewise)|<!DOCTYPE score/.test(head);
+    if(!gp&&!xml){let t=new TextDecoder().decode(bytes);if(t.includes('\ufffd'))t=new TextDecoder('windows-1255').decode(bytes);return readText(t,clean)}
+    let at;try{at=await library_()}catch{return isay('קורא הקבצים לא נטען. צריך חיבור לאינטרנט, ואפשר לנסות שוב.')}
+    const s=fromScore(at.importer.ScoreLoader.loadScoreFromBytes(bytes,new at.Settings()));
+    if(!s.parts.length)return isay('אין בקובץ הזה תווים לגיטרה.');askParts(s,clean)}
+  catch(e){console.warn('import',e);isay('לא הצלחתי לקרוא את הקובץ. נתמכים קובצי Guitar Pro, MusicXML וטאב כתוב כטקסט.')}}
+async function readText(t,name){const link=/#([pq][A-Za-z0-9-]{4,})/.exec(t);
+  if(link){const c=await unpack(link[1]).catch(()=>null);if(!c)return isay('הקישור לא שלם.');finish({...c.T,id:uid(),updated:Date.now()},[]);return}
+  const s=fromText(t);if(!s)return isay('לא נמצא כאן טאב. צריך שש שורות, אחת לכל מיתר, עם מקפים ומספרים.');src=s;srcName=name;done_([0])}
+function finish(t,notes){load(t);touch();$('imp').close();$('lib').close();if(notes.length){$('inotes').replaceChildren(...notes.map(n=>el('li',{textContent:n})));$('idone').showModal()}else toast('הטאב יובא')}
+function done_(pick){const r=toTab(src,pick,srcName);finish(r.tab,r.notes)}
+const openImport=()=>{$('ipick').hidden=true;$('ifrom').hidden=false;$('itext').value='';$('ifile').value='';isay('');if(!$('imp').open)$('imp').showModal()};
+$('import').onclick=()=>{$('lib').close();openImport()};$('ichoose').onclick=()=>$('ifile').click();
+$('ifile').onchange=async()=>{const f=$('ifile').files[0];if(f)readTab(new Uint8Array(await f.arrayBuffer()),f.name)};
+$('ipaste').onclick=()=>$('itext').value.trim()?readText($('itext').value,''):isay('צריך להדביק כאן טאב.');$('igo').onclick=()=>done_([...$('iparts').querySelectorAll(':checked')].map(c=>+c.value));
+addEventListener('dragover',e=>{if(!V&&e.dataTransfer?.types.includes('Files'))e.preventDefault()});
+addEventListener('drop',async e=>{const f=!V&&e.dataTransfer?.files[0];if(!f)return;e.preventDefault();document.querySelectorAll('dialog[open]').forEach(d=>d.close());openImport();readTab(new Uint8Array(await f.arrayBuffer()),f.name)});
 
 /* ---------- start ---------- */
 async function start(d){
