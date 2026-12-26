@@ -72,7 +72,7 @@ footer button:active{background:var(--brass)!important;color:var(--dim)}
 #play [aria-pressed=true]{background:var(--pale);color:var(--press);font-weight:600}
 #play .sq{flex:none;width:44px;padding:0;font-size:20px}
 #play input[type=range]{flex:1;accent-color:var(--brass);height:44px;margin:0;direction:ltr}
-#mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:6px 20px}#mix[hidden],#mix:not([hidden])~*{display:none!important}#mix .r>span{flex:none;width:76px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mix input{min-width:0}#mix button{flex:none;width:76px;min-height:44px}#mix .off input,#mix .off output{opacity:.45}
+#mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:6px 20px}#mix[hidden],#mix:not([hidden])~:not(#lk){display:none!important}#mix .r>span{flex:none;width:76px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mix input{min-width:0}#mix button{flex:none;width:76px;min-height:44px}#mix .off input,#mix .off output{opacity:.45}
 #play output{min-width:48px;text-align:center;font-weight:600;direction:ltr}
 #play label{display:flex;gap:6px;align-items:center;font-size:14px;flex:1;white-space:nowrap}
 #play input[type=number],#play select{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 8px;font-size:16px;width:100%}
@@ -111,7 +111,7 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <button id="undo" aria-label="ביטול פעולה" title="ביטול פעולה"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
 <button id="redo" aria-label="ביצוע מחדש" title="ביצוע מחדש"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
 <button id="mine">הטאבים שלי</button>
-<button id="send">שליחה<span class="w"> כתמונה או PDF</span></button>
+<button id="send">שליחה<span class="w"> לוואטסאפ</span></button>
 </header>
 <main id="main">
 <input id="title" aria-label="שם השיר" placeholder="שם השיר" maxlength="80" autocomplete="off">
@@ -155,6 +155,7 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <div id="live" class="vh" aria-live="polite"></div>
 <dialog id="exp" aria-labelledby="eh"><div class="dh"><h2 id="eh">שליחת הטאב</h2><button data-close>סגירה</button></div>
 <div id="pages"></div>
+<div class="row" id="play2" style="margin-bottom:8px"><button class="big" id="lk2">קישור לנגינה בוואטסאפ</button></div>
 <div class="row"><button class="big" id="png">תמונה</button><button class="big" id="pdf">PDF</button><button class="alt" id="copy">העתקת התמונה</button></div>
 <p id="msg" role="status"></p></dialog>
 <dialog id="shr" aria-labelledby="sh"><div class="dh"><h2 id="sh">שליחת קטע לנגינה</h2><button data-close>סגירה</button></div>
@@ -796,7 +797,7 @@ async function unpack(h){
   const str=(v,n)=>String(v??'').slice(0,n),num=(v,a,z,d)=>Number.isFinite(+v)?Math.max(a,Math.min(z,+v)):d,note=v=>TEC.test(v)||v==='x'||/^\d{1,2}$/.test(v)&&+v<=24?v:'';
   return{sp:num(sp,25,150,100),loop:!!loop,look:Object.hasOwn(PAL,look)?look:null,T:{id:'clip',...(Array.isArray(mix)?{mix:[0,1,2,3].map(i=>[num(mix[i]?.[0],0,150,100),mix[i]?.[1]?1:0])}:{}),title:str(title,80),artist:str(artist,100),tuning:TUN[tuning]?tuning:'std',capo:num(capo,0,11,0),meter:METERS.includes(meter)?meter:'4/4',div:div===16?16:8,bpm:num(bpm,30,260,90),updated:0,
     secs:secs.slice(0,40).map(([l,c,par,mute],i)=>({...(par&&i?{par:1}:{}),...(mute?{mute:1}:{}),label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];if([1,2,3,4].includes(k[4])&&hit(o))o.f=String(k[4]);return o})}))}}}
-$('lk').hidden=!base();
+$('lk').hidden=$('play2').hidden=!base();$('lk2').onclick=()=>{$('exp').close();$('lk').click()};
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
   try{const url=base()+'#'+await pack(),text=(T.title||'טאב לגיטרה')+': אפשר לנגן, לעשות לופ ולשנות מהירות';
     if(!window.claude&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{return await navigator.share({text,url})}catch(e){if(e?.name==='AbortError')return}}
