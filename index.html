@@ -76,6 +76,7 @@ dialog::backdrop{background:#1b1110b0}
 dialog h2{margin:0;font-size:22px;flex:1}
 .dh{display:flex;align-items:center;margin-bottom:10px}
 .big{background:var(--red);color:#fff;font-weight:600;flex:1 1 130px}
+a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-decoration:none;text-align:center}
 .alt{background:var(--field);font-weight:500;flex:1 1 130px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #pages{display:flex;gap:10px;overflow-x:auto;background:var(--field);border-radius:8px;padding:12px;margin-bottom:12px}
@@ -139,6 +140,10 @@ dialog h2{margin:0;font-size:22px;flex:1}
 <div id="pages"></div>
 <div class="row"><button class="big" id="png">תמונה</button><button class="big" id="pdf">PDF</button><button class="alt" id="copy">העתקת התמונה</button></div>
 <p id="msg" role="status"></p></dialog>
+<dialog id="shr" aria-labelledby="sh"><div class="dh"><h2 id="sh">שליחת קטע לנגינה</h2><button data-close>סגירה</button></div>
+<p id="what" style="margin:0 0 14px"></p>
+<div class="row"><a class="big" id="wa" target="_blank" rel="noopener">פתיחת וואטסאפ</a><button class="alt" id="cl">העתקת הקישור</button></div>
+<input id="url" readonly dir="ltr" aria-label="הקישור לקטע" style="margin-top:12px"><p id="smsg" role="status" style="min-height:24px;margin:8px 0 0"></p></dialog>
 <dialog id="lib" aria-labelledby="lh"><div class="dh"><h2 id="lh">הטאבים שלי</h2><button data-close>סגירה</button></div>
 <div class="row"><button class="big" id="new">טאב חדש</button><button class="alt" id="dup">שכפול הטאב הפתוח</button></div>
 <ul id="list"></ul></dialog>
@@ -529,8 +534,11 @@ async function unpack(h){
 $('lk').hidden=!base();
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
   try{const url=base()+'#'+await pack(),text=(T.title||'טאב לגיטרה')+': אפשר לנגן, לעשות לופ ולשנות מהירות';
-    if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({text,url});else el('a',{href:'https://wa.me/?text='+encodeURIComponent(text+'\n'+url),target:'_blank',rel:'noopener'}).click()}
+    if(!window.claude&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{return await navigator.share({text,url})}catch(e){if(e?.name==='AbortError')return}}
+    $('wa').href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url);$('url').value=url;$('smsg').textContent='';
+    $('what').textContent=$('clip').textContent+'. מי שמקבל את הקישור יכול לנגן, לעשות לופ ולשנות מהירות בדפדפן, בלי חשבון ובלי התקנה.';$('shr').showModal()}
   catch(e){if(e?.name!=='AbortError')toast('יצירת הקישור לא הצליחה')}};
+$('cl').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('smsg').textContent='הקישור הועתק.'}catch{$('url').select();$('smsg').textContent='ההעתקה חסומה כאן. הקישור מסומן, ואפשר להעתיק אותו ידנית.'}};
 addEventListener('hashchange',()=>{if(/^#p/.test(location.hash)||V)location.reload()});
 
 let ready=null,dl=null,urls=[];
