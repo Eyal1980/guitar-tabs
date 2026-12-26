@@ -32,8 +32,7 @@ section{margin-top:20px}
 .sh{display:flex;gap:4px;align-items:center}
 .sh input{background:none;font-weight:600;font-size:18px;padding:0;flex:1}
 .sh button{font-size:14px;color:var(--link);padding:0 8px}
-.sh{flex-wrap:wrap}.sh input{flex:1 1 110px}.sh button{white-space:nowrap}.gt span{flex:1;font-size:15px;color:var(--soft)}.gt input{font-size:15px;font-weight:400}.gt button[aria-pressed=true]{background:var(--field);color:var(--ink);font-weight:600}
-.v .sh .mu{display:block!important}
+.sh{flex-wrap:wrap}.sh input{flex:1 1 110px}.sh button{white-space:nowrap}
 .sheet{direction:ltr;border-radius:4px}
 .sheet canvas{display:block;width:100%;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .dragging,.dragging canvas{cursor:grabbing!important;user-select:none}#ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;direction:ltr}#ghost{display:grid}#ghost::before{content:'';position:absolute;inset:0;background:var(--red);border-radius:8px;box-shadow:0 4px 12px #0006}#ghost,#ghost::before{translate:-50% calc(-100% - 14px)}#ghost::before{translate:none}#ghost span{position:relative;color:#fff;font-weight:700;font-size:17px;line-height:1.25;min-width:32px;padding:0 8px;text-align:center}#ghost span:only-child{padding:4px 8px}#ghost.no{opacity:.45}
@@ -84,7 +83,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 #play label{display:flex;gap:6px;align-items:center;font-size:14px;flex:1;white-space:nowrap}
 #play input[type=number],#play select{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 8px;font-size:16px;width:100%}
 #play #lk{background:var(--tech)}
-body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button:not(.mu),.v #add,.v header button,.v .e{display:none!important}
+body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button,.v #add,.v header button,.v .e{display:none!important}
 .v main input{pointer-events:none;background:none;padding:0}.v .sheet canvas{cursor:default}
 #clip{font-size:14px;flex:1.3;line-height:1.2}
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
@@ -369,8 +368,7 @@ function build(){
   ro.disconnect();views=[];const hs=heads();hs.forEach(level);
   $('secs').replaceChildren(...hs.map((i,h)=>{const s=T.secs[i],g=members(i),n=g.length;
     const name=(p,ph)=>{const q=T.secs[p],lab=el('input',{value:q.label,placeholder:ph,maxLength:40,id:'label'+p,ariaLabel:ph});
-      lab.onfocus=()=>keep();lab.oninput=()=>{q.label=lab.value;touch();if(q.par)draw(p)};return lab};
-    const mute=p=>{const c=p-i,b=el('button',{className:'mu',onclick:()=>setChan(c,{m:chan(c).m?0:1})});b.dataset.ch=c;b.ariaLabel='השתקת '+guitar(p);return b};
+      lab.onfocus=()=>keep();lab.oninput=()=>{q.label=lab.value;touch()};return lab};
     const cv=el('canvas',{tabIndex:0});cv.setAttribute('role','application');cv.setAttribute('aria-label','שורת טאב, ניווט בחיצים והקלדת מספרי סריגים');
     cv.onpointerdown=e=>grab(e,i,cv);cv.addEventListener('touchmove',e=>{if(D?.on)e.preventDefault()},{passive:false});cv.oncontextmenu=e=>{if(D?.touch)e.preventDefault()};
     cv.onpointermove=e=>{if(!D&&!V&&e.pointerType==='mouse'){const t=spot(i,e);cv.style.cursor=t&&used(T.secs[t.s].cols[t.c])&&!T.secs[t.s].cols[t.c].bar?'grab':''}};
@@ -382,11 +380,11 @@ function build(){
     g.forEach(()=>views.push(cv));ro.observe(cv.parentNode||cv);
     return el('section',{},el('div',{className:'sh'},name(i,'שם החלק'),
       ...(n<3?[el('button',{textContent:'+ גיטרה',title:'שורת טאב נוספת שמתנגנת במקביל',onclick:()=>addGuitar(i)})]:[]),
+      // takes away the marked guitar, or the last one when the mark is on guitar 1 or in another section
+      ...(n>1?[el('button',{textContent:'הסרת גיטרה',onclick:()=>{const p=g.includes(cur.s)&&cur.s!==i?cur.s:g.at(-1),was=guitar(p);edit(()=>{R=null;T.secs.splice(p,1);cur={s:i,c:0,r:cur.r}},1);toast(was+' הוסרה',back)}})]:[]),
       el('button',{textContent:'שכפול',onclick:()=>edit(()=>{R=null;T.secs.splice(i+n,0,...structuredClone(T.secs.slice(i,i+n)));cur={s:i+n,c:0,r:cur.r}},1)}),
       ...(h?[el('button',{textContent:'למעלה',onclick:()=>edit(()=>{R=null;T.secs.splice(hs[h-1],0,...T.secs.splice(i,n));cur={...cur,s:hs[h-1],c:0}},1)})]:[]),
       ...(hs.length>1?[el('button',{textContent:'מחיקה',onclick:()=>{edit(()=>{R=null;T.secs.splice(i,n);cur={s:0,c:0,r:cur.r}},1);toast('החלק נמחק',back)}})]:[])),
-      ...(n>1?g.map(p=>el('div',{className:'sh gt'},p===i?el('span',{textContent:'גיטרה 1'}):name(p,'גיטרה '+(p-i+1)),mute(p),
-        ...(p===i?[]:[el('button',{textContent:'הסרה',ariaLabel:'הסרת '+guitar(p),onclick:()=>{edit(()=>{R=null;T.secs.splice(p,1);cur={s:i,c:0,r:cur.r}},1);toast('הגיטרה הוסרה',back)}})]))):[]),
       el('div',{className:'sheet'},cv));
   }));
   drawAll();
@@ -734,8 +732,7 @@ function mixer(){const n=Math.max(...heads().map(h=>members(h).length)),row=(c,n
     const[b,a,i,o]=d.children,say=(off?'ביטול השתקה, ':'השתקת ')+name;a.textContent=a.title=name;i.ariaLabel='עוצמה, '+name;i.value=chan(c).v;i.style.setProperty('--p',fillTo(i));o.textContent=chan(c).v+'%';d.classList.toggle('off',off);b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path fill="none" d="'+(off?'M16 9.5l5 5M21 9.5l-5 5':'M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11')+'"/></svg>';b.ariaPressed=String(off);b.ariaLabel=b.title=say;return d};
   const rows=[0,1,2].slice(0,n).map(c=>{const h=heads().find(h=>c&&T.secs[h+c]?.label&&members(h).length>c);return row(c,h===undefined?n>1?'גיטרה '+(c+1):'גיטרה':T.secs[h+c].label)}).concat(row(MET,'מטרונום'));
   const top=$('mix').querySelector('.t')||el('div',{className:'t'},'עוצמות',el('button',{textContent:'סגירה',onclick:()=>showMix(false)}));rows.unshift(top);
-  if(rows.length!==$('mix').children.length||rows.some((d,i)=>d!==$('mix').children[i]))$('mix').replaceChildren(...rows);
-  document.querySelectorAll('[data-ch]').forEach(b=>{const m=!!chan(+b.dataset.ch).m;b.textContent=m?'מושתקת':'השתקה';b.ariaPressed=String(m)})}
+  if(rows.length!==$('mix').children.length||rows.some((d,i)=>d!==$('mix').children[i]))$('mix').replaceChildren(...rows);}
 function ring(r,midi,t,vol,dead){const old=P.v[r];if(old)off(old,t);const p=pluck(midi),src=ac.createBufferSource(),g=ac.createGain();src.buffer=p.b;src.playbackRate.value=p.rate;g.gain.setValueAtTime(vol,t);
   if(dead)g.gain.setTargetAtTime(0,t,.02);src.connect(g).connect(side_(r));src.start(t);P.v[r]={src,g,base:midi,at:midi,rate:p.rate}}
 function click(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.35:.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);const v=ac.createGain();v.gain.value=(chan(MET).v/100)**2;o.connect(g).connect(v).connect(ac.destination);o.start(t);o.stop(t+.06)}
