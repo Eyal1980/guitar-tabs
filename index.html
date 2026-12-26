@@ -72,6 +72,7 @@ footer button:active{background:var(--brass)!important;color:var(--dim)}
 #play [aria-pressed=true]{background:var(--pale);color:var(--press);font-weight:600}
 #play .sq{flex:none;width:44px;padding:0;font-size:20px}
 #play input[type=range]{flex:1;accent-color:var(--brass);height:44px;margin:0;direction:ltr}
+#mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:6px 20px}#mix[hidden],#mix:not([hidden])~*{display:none!important}#mix .r>span{flex:none;width:76px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mix input{min-width:0}#mix button{flex:none;width:76px;min-height:44px}#mix .off input,#mix .off output{opacity:.45}
 #play output{min-width:48px;text-align:center;font-weight:600;direction:ltr}
 #play label{display:flex;gap:6px;align-items:center;font-size:14px;flex:1;white-space:nowrap}
 #play input[type=number],#play select{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 8px;font-size:16px;width:100%}
@@ -141,7 +142,8 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <label>מילה מתחת<input id="ly" maxlength="40" autocomplete="off" enterkeyhint="next"></label>
 <p>הטקסט נצמד לעמודה המסומנת. מקש Enter עובר לתו הבא.</p></div>
 <div class="pan" id="play" hidden>
-<div class="r"><button id="go">השמעה</button><button id="loop" aria-pressed="false">לופ</button><button id="met" aria-pressed="false">מטרונום</button></div>
+<div class="r"><button id="go">השמעה</button><button id="loop" aria-pressed="false">לופ</button><button id="met" aria-pressed="false">מטרונום</button><button id="mx" aria-pressed="false" aria-controls="mix">עוצמות</button></div>
+<div id="mix" hidden></div>
 <div class="r"><button class="sq" id="slow" aria-label="האטה">−</button><input type="range" id="speed" min="25" max="150" step="5" value="100" aria-label="מהירות"><button class="sq" id="fast" aria-label="האצה">+</button><output id="sp">100%</output></div>
 <div class="r e"><button id="ra">התחלה כאן</button><button id="rb">סיום כאן</button><button id="rx">הכול</button><span id="clip" role="status"></span></div>
 <div class="r e"><label>טמפו<input type="number" id="bpm" min="30" max="260" inputmode="numeric"></label><button id="tap" title="הקשות בקצב השיר קובעות את הטמפו">הקשת קצב</button><label>עמודה<select id="div" dir="ltr" aria-label="משך כל עמודה"><option value="8">1/8</option><option value="16">1/16</option></select></label></div>
@@ -346,7 +348,7 @@ function draw(i){
   x.scale(d,d);
   g.part.forEach((q,p)=>{const s=T.secs[q.i],own={...o,up:q.up,cur:cur.s===q.i&&!pos&&!V?cur:null,pos:pos?.at[q.i]??-1,hl:playTab()&&!V?hlOf(q.i):null};
     x.globalAlpha=1;g.sys.forEach((r,j)=>{paintRow(x,s.cols,[r.m[p].a,r.m[p].b],{...own,...rowOpts(r,p),tag:g.many&&!j?guitar(q.i):'',top:q.top+j*g.h});
-      if(g.many&&s.mute){x.fillStyle=o.bg;x.globalAlpha=.6;x.fillRect(0,j*g.h+q.off,g.W,q.mh);x.globalAlpha=1}})});
+      if(g.many&&chan(p).m){x.fillStyle=o.bg;x.globalAlpha=.6;x.fillRect(0,j*g.h+q.off,g.W,q.mh);x.globalAlpha=1}})});
   if(g.many)g.sys.forEach((r,j)=>{x.strokeStyle=o.ink;x.lineWidth=2;x.beginPath();x.moveTo(g.left,j*g.h+g.part[0].top);x.lineTo(g.left,j*g.h+g.part.at(-1).top+5*g.gap);x.stroke()});
 }
 const drawAll=()=>{if(views.length)heads().forEach(draw)};
@@ -359,7 +361,7 @@ function build(){
   $('secs').replaceChildren(...hs.map((i,h)=>{const s=T.secs[i],g=members(i),n=g.length;
     const name=(p,ph)=>{const q=T.secs[p],lab=el('input',{value:q.label,placeholder:ph,maxLength:40,id:'label'+p,ariaLabel:ph});
       lab.onfocus=()=>keep();lab.oninput=()=>{q.label=lab.value;touch();if(q.par)draw(p)};return lab};
-    const mute=p=>{const q=T.secs[p],b=el('button',{className:'mu',textContent:q.mute?'מושתקת':'השתקה',onclick:()=>{q.mute?delete q.mute:q.mute=1;b.textContent=q.mute?'מושתקת':'השתקה';b.ariaPressed=String(!!q.mute);touch();draw(p)}});b.ariaPressed=String(!!q.mute);b.ariaLabel='השתקת '+guitar(p);return b};
+    const mute=p=>{const c=p-i,b=el('button',{className:'mu',onclick:()=>setChan(c,{m:chan(c).m?0:1})});b.dataset.ch=c;b.ariaLabel='השתקת '+guitar(p);return b};
     const cv=el('canvas',{tabIndex:0});cv.setAttribute('role','application');cv.setAttribute('aria-label','שורת טאב, ניווט בחיצים והקלדת מספרי סריגים');
     cv.onpointerdown=e=>grab(e,i,cv);cv.addEventListener('touchmove',e=>{if(D?.on)e.preventDefault()},{passive:false});cv.oncontextmenu=e=>{if(D?.touch)e.preventDefault()};
     cv.onpointermove=e=>{if(!D&&!V&&e.pointerType==='mouse'){const t=spot(i,e);cv.style.cursor=t&&used(T.secs[t.s].cols[t.c])&&!T.secs[t.s].cols[t.c].bar?'grab':''}};
@@ -381,8 +383,10 @@ function build(){
   drawAll();
 }
 function fill(){
+  // tabs and links from before the mixer kept the mute on the staff itself
+  if(T.secs.some(s=>s.mute)){const m=[0,0,0,0];T.secs.forEach((s,i)=>{if(s.mute)m[i-head(i)]=1;delete s.mute});T.mix=m.map(x=>[100,x])}
   $('title').value=T.title;$('artist').value=T.artist;$('tuning').value=T.tuning;$('capo').value=T.capo;
-  cur.s=Math.min(cur.s,T.secs.length-1);cur.c=Math.min(cur.c,T.secs[cur.s].cols.length-1);build();side();chordPanel();$('meter').value=T.meter||'4/4';$('div').value=T.div||8;$('bpm').value=T.bpm||90;clip();
+  cur.s=Math.min(cur.s,T.secs.length-1);cur.c=Math.min(cur.c,T.secs[cur.s].cols.length-1);build();side();chordPanel();mixer();$('meter').value=T.meter||'4/4';$('div').value=T.div||8;$('bpm').value=T.bpm||90;clip();
   if(V)document.querySelectorAll('main input').forEach(x=>x.readOnly=true);
 }
 function side(){
@@ -707,10 +711,21 @@ function audio(){
   return ac.resume()}
 function off(v,t){v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.012);try{v.src.stop(t+.12)}catch{}}
 // two or more guitars sit a little to the left and right of each other
-let pans={};function side_(r){const p=P.wide&&ac.createStereoPanner?Math.floor(r/6):-1;if(p<0)return bus;if(!pans[p]){pans[p]=ac.createStereoPanner();pans[p].pan.value=[-.35,.35,0][p]||0;pans[p].connect(bus)}return pans[p]}
+let lines={};function side_(r){const c=Math.floor(r/6);if(!lines[c]){const g=ac.createGain(),p=ac.createStereoPanner?.();g.gain.value=loud(c);p?g.connect(p).connect(bus):g.connect(bus);lines[c]={g,p}}if(lines[c].p)lines[c].p.pan.value=P.wide?[-.35,.35,0][c]||0:0;return lines[c].g}
+// volume and mute per channel: guitar 1 to 3, then the metronome; a change is heard at once, also while playing
+const MET=3,chan=c=>({v:T.mix?.[c]?.[0]??100,m:T.mix?.[c]?.[1]||0}),loud=c=>chan(c).m?0:(chan(c).v/100)**2;
+function setChan(c,o){T.mix=[0,1,2,3].map(i=>{const x={...chan(i),...(i===c?o:{})};return[x.v,x.m]});if(T.mix.every(x=>x[0]===100&&!x[1]))delete T.mix;
+  touch();side();if(lines[c])lines[c].g.gain.setTargetAtTime(loud(c),ac.currentTime,.02);mixer();if('m' in o)drawAll()}
+function mixer(){const n=Math.max(...heads().map(h=>members(h).length)),row=(c,name)=>{const met=c===MET,off=met?$('met').ariaPressed!=='true':!!chan(c).m;
+    let d=$('mix').querySelector(`[data-row="${c}"]`);if(!d){const i=el('input',{type:'range',min:0,max:150,step:5,onpointerdown:()=>keep(),onkeydown:()=>keep(),oninput:()=>setChan(c,{v:+i.value,...(chan(c).m?{m:0}:{})})});
+      d=el('div',{className:'r'},el('span'),i,el('output'),el('button',{onclick:()=>{if(met)return $('met').click();keep();setChan(c,{m:chan(c).m?0:1})}}));d.dataset.row=c}
+    const[a,i,o,b]=d.children;a.textContent=a.title=name;i.ariaLabel='עוצמה, '+name;i.value=chan(c).v;o.textContent=chan(c).v+'%';d.classList.toggle('off',off);b.textContent=off?met?'מושתק':'מושתקת':'השתקה';b.ariaPressed=String(off);b.ariaLabel='השתקת '+name;return d};
+  const rows=[0,1,2].slice(0,n).map(c=>{const h=heads().find(h=>c&&T.secs[h+c]?.label&&members(h).length>c);return row(c,h===undefined?n>1?'גיטרה '+(c+1):'גיטרה':T.secs[h+c].label)}).concat(row(MET,'מטרונום'));
+  if(rows.length!==$('mix').children.length||rows.some((d,i)=>d!==$('mix').children[i]))$('mix').replaceChildren(...rows);
+  document.querySelectorAll('[data-ch]').forEach(b=>{const m=!!chan(+b.dataset.ch).m;b.textContent=m?'מושתקת':'השתקה';b.ariaPressed=String(m)})}
 function ring(r,midi,t,vol,dead){const old=P.v[r];if(old)off(old,t);const p=pluck(midi),src=ac.createBufferSource(),g=ac.createGain();src.buffer=p.b;src.playbackRate.value=p.rate;g.gain.setValueAtTime(vol,t);
   if(dead)g.gain.setTargetAtTime(0,t,.02);src.connect(g).connect(side_(r));src.start(t);P.v[r]={src,g,base:midi,at:midi,rate:p.rate}}
-function click(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.35:.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}
+function click(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.35:.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);const v=ac.createGain();v.gain.value=(chan(MET).v/100)**2;o.connect(g).connect(v).connect(ac.destination);o.start(t);o.stop(t+.06)}
 function steps(){ // moments in time across all guitars in range, each with the notes that start then
   const out=[],lastOf={};
   range().forEach((m,mi)=>{const hits=[];let len=0;
@@ -728,7 +743,7 @@ function tick(){
     if(P.i>=P.q.length){if($('loop').ariaPressed==='true')P.i=0;else{const p=P;if(!p.end)p.end=setTimeout(()=>P===p&&stop(),(P.t-ac.currentTime)*1000+900);return}}
     const e=P.q[P.i],t=Math.max(P.t,ac.currentTime+.01),d=stepDur(e),u=beat();
     if($('met').ariaPressed==='true'&&e.i%u===0)click(t,e.i===0);
-    for(const h of e.hits){const off=h.vi*6,quiet=P.wide&&T.secs[h.s]?.mute;if(quiet)continue;
+    for(const h of e.hits){const off=h.vi*6;
     h.n.forEach((v,r)=>{const hold=P.v[off+r],go=h.pre[r];if(!v||TEC.test(v))return;
       if(v==='x')return ring(off+r,OPEN[T.tuning][r]+(+T.capo||0),t,.35,1);
       const m=OPEN[T.tuning][r]+(+T.capo||0)+ +v;
@@ -758,7 +773,8 @@ const again=()=>{if(P){stop();start_()}};
 $('go').onclick=()=>P?stop():start_();$('fab').onclick=()=>P?stop():start_(true);icon();
 // a mouse or finger press leaves no button focused, so the space bar keeps meaning play
 document.querySelector('footer').addEventListener('click',e=>{if(e.detail&&e.target.closest('button'))document.activeElement?.blur()});
-for(const i of['loop','met'])$(i).onclick=()=>{$(i).ariaPressed=String($(i).ariaPressed!=='true')};
+for(const i of['loop','met'])$(i).onclick=()=>{$(i).ariaPressed=String($(i).ariaPressed!=='true');mixer()};
+$('mx').onclick=()=>{const o=$('mix').hidden;$('mix').hidden=!o;$('mx').ariaPressed=String(o);mixer()};
 const speed=v=>{$('speed').value=v;$('sp').textContent=$('speed').value+'%'};
 $('speed').oninput=()=>speed($('speed').value);$('slow').onclick=()=>speed(+$('speed').value-5);$('fast').onclick=()=>speed(+$('speed').value+5);
 $('ra').onclick=()=>mark(0);$('rb').onclick=()=>mark(1);$('rx').onclick=()=>{R=null;again();clip();drawAll()};
@@ -771,14 +787,14 @@ const pipe=async(d,z)=>new Uint8Array(await new Response(new Blob([d]).stream().
 async function pack(){
   const secs=[];let g=null;
   for(const m of range()){if(!g||g[0].i!==m.s)secs.push(...(g=m.v.map(q=>({i:q.s,c:[]}))));m.v.forEach((q,p)=>g[p].c.push(...(q.b>q.a?T.secs[q.s].cols.slice(q.a,q.b+1):[...pad(MT()),bar()])))}
-  const j=JSON.stringify([1,T.title,T.artist,T.tuning,+T.capo||0,T.meter||'4/4',T.div||8,T.bpm||90,+$('speed').value,$('loop').ariaPressed==='true'?1:0,secs.map(s=>[T.secs[s.i].label,s.c.map(k=>k.bar?'|':[k.n.join(',').replace(/,+$/,''),k.ch||'',k.ly||'',...(k.d||k.f?[k.d||0,+k.f||0]:[])]),...(T.secs[s.i].par||T.secs[s.i].mute?[T.secs[s.i].par?1:0,T.secs[s.i].mute?1:0]:[])]),pal]);
+  const j=JSON.stringify([1,T.title,T.artist,T.tuning,+T.capo||0,T.meter||'4/4',T.div||8,T.bpm||90,+$('speed').value,$('loop').ariaPressed==='true'?1:0,secs.map(s=>[T.secs[s.i].label,s.c.map(k=>k.bar?'|':[k.n.join(',').replace(/,+$/,''),k.ch||'',k.ly||'',...(k.d||k.f?[k.d||0,+k.f||0]:[])]),...(T.secs[s.i].par?[1]:[])]),pal,...(T.mix?[T.mix]:[])]);
   const b=await pipe(j,new CompressionStream('deflate-raw'));return'p'+btoa(String.fromCharCode(...b)).replace(/=+$/,'').replace(/\+/g,'-0').replace(/\//g,'-1')}
 async function unpack(h){
   if(!/^p[A-Za-z0-9-]{8,30000}$/.test(h))return null;
   const b=Uint8Array.from(atob(h.slice(1).replace(/-0/g,'+').replace(/-1/g,'/')),c=>c.charCodeAt(0));
-  const[,title,artist,tuning,capo,meter,div,bpm,sp,loop,secs,look]=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('deflate-raw'))));
+  const[,title,artist,tuning,capo,meter,div,bpm,sp,loop,secs,look,mix]=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('deflate-raw'))));
   const str=(v,n)=>String(v??'').slice(0,n),num=(v,a,z,d)=>Number.isFinite(+v)?Math.max(a,Math.min(z,+v)):d,note=v=>TEC.test(v)||v==='x'||/^\d{1,2}$/.test(v)&&+v<=24?v:'';
-  return{sp:num(sp,25,150,100),loop:!!loop,look:Object.hasOwn(PAL,look)?look:null,T:{id:'clip',title:str(title,80),artist:str(artist,100),tuning:TUN[tuning]?tuning:'std',capo:num(capo,0,11,0),meter:METERS.includes(meter)?meter:'4/4',div:div===16?16:8,bpm:num(bpm,30,260,90),updated:0,
+  return{sp:num(sp,25,150,100),loop:!!loop,look:Object.hasOwn(PAL,look)?look:null,T:{id:'clip',...(Array.isArray(mix)?{mix:[0,1,2,3].map(i=>[num(mix[i]?.[0],0,150,100),mix[i]?.[1]?1:0])}:{}),title:str(title,80),artist:str(artist,100),tuning:TUN[tuning]?tuning:'std',capo:num(capo,0,11,0),meter:METERS.includes(meter)?meter:'4/4',div:div===16?16:8,bpm:num(bpm,30,260,90),updated:0,
     secs:secs.slice(0,40).map(([l,c,par,mute],i)=>({...(par&&i?{par:1}:{}),...(mute?{mute:1}:{}),label:str(l,40),cols:c.slice(0,4000).map(k=>{if(k==='|')return bar();const n=str(k[0],40).split(',');const o=col(Array.from({length:6},(_,i)=>note(n[i]||'')));if(k[1])o.ch=str(k[1],10);if(k[2])o.ly=str(k[2],40);if(Number.isInteger(k[3])&&k[3]>0&&k[3]<=48)o.d=k[3];if([1,2,3,4].includes(k[4])&&hit(o))o.f=String(k[4]);return o})}))}}}
 $('lk').hidden=!base();
 $('lk').onclick=async()=>{if(!measures().length)return toast('אין עדיין תווים לשליחה');
