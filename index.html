@@ -71,8 +71,15 @@ footer button:active{background:var(--brass)!important;color:var(--dim)}
 #play #go{background:var(--brass);color:var(--dim);font-weight:700;font-size:17px;flex:1.5}
 #play [aria-pressed=true]{background:var(--pale);color:var(--press);font-weight:600}
 #play .sq{flex:none;width:44px;padding:0;font-size:20px}
-#play input[type=range]{flex:1;accent-color:var(--brass);height:44px;margin:0;direction:ltr}
-#mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:6px 20px}#mix[hidden],#mix:not([hidden])~:not(#lk){display:none!important}#mix .r>span{flex:none;width:76px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mix input{min-width:0}#mix button{flex:none;width:76px;min-height:44px}#mix .off input,#mix .off output{opacity:.45}
+#play input[type=range]{flex:1}
+#mix{position:absolute;z-index:3;bottom:calc(100% + 10px);left:max(10px,calc(50vw - 480px));width:min(380px,calc(100vw - 20px));background:var(--bg);color:var(--ink);border:1px solid light-dark(#0000,#363c43);border-radius:16px;box-shadow:0 8px 30px #0005;padding:8px 14px 12px}#mix[hidden]{display:none}
+#mix .t{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:17px}#mix .t button{padding:0 4px;font-size:15px;font-weight:400}
+#mix .r{display:grid;grid-template-columns:40px 84px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:52px}#mix .r button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--field)}#mix svg{width:20px;height:20px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mix .r>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}#mix output{font-size:14px;color:var(--soft);text-align:left;direction:ltr;font-variant-numeric:tabular-nums}#mix .off>span,#mix .off button{color:var(--soft)}#mix .off input{opacity:.4;filter:grayscale(1)}
+/* one slider look for volume and speed; --p is the filled part */
+input[type=range]{appearance:none;-webkit-appearance:none;background:none;direction:ltr;height:44px;margin:0;min-width:0;width:100%;cursor:pointer;--track:light-dark(#d9dee3,#3a4047)}footer #speed{--track:#ffffff38}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--brass) var(--p,50%),var(--track) var(--p,50%))}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--brass) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px #0007}input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px #0007}
 #play output{min-width:48px;text-align:center;font-weight:600;direction:ltr}
 #play label{display:flex;gap:6px;align-items:center;font-size:14px;flex:1;white-space:nowrap}
 #play input[type=number],#play select{border:0;border-radius:8px;background:#fff;color:var(--dim);min-height:44px;padding:0 8px;font-size:16px;width:100%}
@@ -83,7 +90,8 @@ body.playing-tab .nav,.v .tabs,.v #meta,.v .sh button:not(.mu),.v #add,.v header
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;overflow:auto}
 dialog::backdrop{background:#0d0f12b0}
 dialog h2{margin:0;font-size:22px;flex:1}
-#cho{width:min(360px,calc(100vw - 24px))}#cho .dh{direction:ltr}#cn{font-size:34px}#dia svg{display:block;width:min(270px,76vw);max-height:56dvh;margin:auto;overflow:visible}#cp{margin:6px 0 12px;text-align:center;font-size:15px;color:var(--soft)}#cp:empty{display:none}
+/* the chord sheet is black on white in every colour scheme and at night */
+#cho{color-scheme:light;width:min(360px,calc(100vw - 24px))}#cplay{background:#23272c;color:#f1f3f5}#cadd{background:var(--brass);color:var(--dim)}#cho .dh{direction:ltr}#cn{font-size:34px}#dia svg{display:block;width:min(270px,76vw);max-height:56dvh;margin:auto;overflow:visible}#cp{margin:6px 0 12px;text-align:center;font-size:15px;color:var(--soft)}#cp:empty{display:none}
 .dh{display:flex;align-items:center;margin-bottom:10px}
 .big{background:var(--red);color:#fff;font-weight:600;flex:1 1 130px}
 a.big{display:grid;place-items:center;min-height:44px;border-radius:8px;text-decoration:none;text-align:center}
@@ -126,6 +134,7 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 </main>
 <footer>
 <button id="fab"></button>
+<div id="mix" role="group" aria-label="עוצמות" hidden></div>
 <div class="tabs" role="tablist">
 <button role="tab" data-p="frets" aria-selected="true">סריגים</button>
 <button role="tab" data-p="chords" aria-selected="false">אקורדים</button>
@@ -143,7 +152,6 @@ footer{position:relative}#fab{position:absolute;top:-66px;right:max(16px,calc(50
 <p>הטקסט נצמד לעמודה המסומנת. מקש Enter עובר לתו הבא.</p></div>
 <div class="pan" id="play" hidden>
 <div class="r"><button id="go">השמעה</button><button id="loop" aria-pressed="false">לופ</button><button id="met" aria-pressed="false">מטרונום</button><button id="mx" aria-pressed="false" aria-controls="mix">עוצמות</button></div>
-<div id="mix" hidden></div>
 <div class="r"><button class="sq" id="slow" aria-label="האטה">−</button><input type="range" id="speed" min="25" max="150" step="5" value="100" aria-label="מהירות"><button class="sq" id="fast" aria-label="האצה">+</button><output id="sp">100%</output></div>
 <div class="r e"><button id="ra">התחלה כאן</button><button id="rb">סיום כאן</button><button id="rx">הכול</button><span id="clip" role="status"></span></div>
 <div class="r e"><label>טמפו<input type="number" id="bpm" min="30" max="260" inputmode="numeric"></label><button id="tap" title="הקשות בקצב השיר קובעות את הטמפו">הקשת קצב</button><label>עמודה<select id="div" dir="ltr" aria-label="משך כל עמודה"><option value="8">1/8</option><option value="16">1/16</option></select></label></div>
@@ -540,7 +548,7 @@ function chordPanel(){
 frets();
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[role=tab]').forEach(x=>{x.ariaSelected=String(x===b);$(x.dataset.p).hidden=x!==b});
-  document.body.classList.toggle('playing-tab',b.dataset.p==='play');if(b.dataset.p==='play')clip();if(b.dataset.p==='fing'&&!hit(T.secs[cur.s].cols[cur.c])){const c=nextHit(cur.c),d=c<0?nextHit(0):c;if(d>=0)onNote(d)}side();drawAll()});
+  document.body.classList.toggle('playing-tab',b.dataset.p==='play');if(!$('mix').hidden)showMix(false);if(b.dataset.p==='play')clip();if(b.dataset.p==='fing'&&!hit(T.secs[cur.s].cols[cur.c])){const c=nextHit(cur.c),d=c<0?nextHit(0):c;if(d>=0)onNote(d)}side();drawAll()});
 for(const f of['ch','ly']){
   $(f).onfocus=()=>keep();
   $(f).oninput=()=>{const k=T.secs[cur.s].cols[cur.c],v=$(f).value;v?k[f]=v:delete k[f];touch();draw(cur.s)};
@@ -572,6 +580,7 @@ $('add').onclick=()=>{edit(()=>{R=null;T.secs.push({label:'',cols:bars(N(),2)});
 $('undo').onclick=back;$('redo').onclick=()=>restore(redo,undo);
 addEventListener('keydown',e=>{
   if(V){if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}return}
+  if(e.key==='Escape'&&!$('mix').hidden&&!document.querySelector('dialog[open]'))showMix(false);
   if(D?.on){e.preventDefault();if(e.key==='Escape')letgo();return}
   if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
   if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?$('redo').click():back()}else if(e.code==='KeyY'){e.preventDefault();$('redo').click()}else if(!playTab()&&!String(getSelection())&&(e.code==='KeyC'||e.code==='KeyV')){e.preventDefault();e.code==='KeyC'?copyCol():pasteCol()}return}
@@ -717,11 +726,14 @@ let lines={};function side_(r){const c=Math.floor(r/6);if(!lines[c]){const g=ac.
 const MET=3,chan=c=>({v:T.mix?.[c]?.[0]??100,m:T.mix?.[c]?.[1]||0}),loud=c=>chan(c).m?0:(chan(c).v/100)**2;
 function setChan(c,o){T.mix=[0,1,2,3].map(i=>{const x={...chan(i),...(i===c?o:{})};return[x.v,x.m]});if(T.mix.every(x=>x[0]===100&&!x[1]))delete T.mix;
   touch();side();if(lines[c])lines[c].g.gain.setTargetAtTime(loud(c),ac.currentTime,.02);mixer();if('m' in o)drawAll()}
+// the thumb's centre does not reach the ends of the track, so the filled part follows the centre
+const fillTo=i=>{const f=(i.value-i.min)/(i.max-i.min);return`calc(${f*100}% + ${11-f*22}px)`};
 function mixer(){const n=Math.max(...heads().map(h=>members(h).length)),row=(c,name)=>{const met=c===MET,off=met?$('met').ariaPressed!=='true':!!chan(c).m;
     let d=$('mix').querySelector(`[data-row="${c}"]`);if(!d){const i=el('input',{type:'range',min:0,max:150,step:5,onpointerdown:()=>keep(),onkeydown:()=>keep(),oninput:()=>setChan(c,{v:+i.value,...(chan(c).m?{m:0}:{})})});
-      d=el('div',{className:'r'},el('span'),i,el('output'),el('button',{onclick:()=>{if(met)return $('met').click();keep();setChan(c,{m:chan(c).m?0:1})}}));d.dataset.row=c}
-    const[a,i,o,b]=d.children;a.textContent=a.title=name;i.ariaLabel='עוצמה, '+name;i.value=chan(c).v;o.textContent=chan(c).v+'%';d.classList.toggle('off',off);b.textContent=off?met?'מושתק':'מושתקת':'השתקה';b.ariaPressed=String(off);b.ariaLabel='השתקת '+name;return d};
+      d=el('div',{className:'r'},el('button',{onclick:()=>{if(met)return $('met').click();keep();setChan(c,{m:chan(c).m?0:1})}}),el('span'),i,el('output'));d.dataset.row=c}
+    const[b,a,i,o]=d.children,say=(off?'ביטול השתקה, ':'השתקת ')+name;a.textContent=a.title=name;i.ariaLabel='עוצמה, '+name;i.value=chan(c).v;i.style.setProperty('--p',fillTo(i));o.textContent=chan(c).v+'%';d.classList.toggle('off',off);b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path fill="none" d="'+(off?'M16 9.5l5 5M21 9.5l-5 5':'M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11')+'"/></svg>';b.ariaPressed=String(off);b.ariaLabel=b.title=say;return d};
   const rows=[0,1,2].slice(0,n).map(c=>{const h=heads().find(h=>c&&T.secs[h+c]?.label&&members(h).length>c);return row(c,h===undefined?n>1?'גיטרה '+(c+1):'גיטרה':T.secs[h+c].label)}).concat(row(MET,'מטרונום'));
+  const top=$('mix').querySelector('.t')||el('div',{className:'t'},'עוצמות',el('button',{textContent:'סגירה',onclick:()=>showMix(false)}));rows.unshift(top);
   if(rows.length!==$('mix').children.length||rows.some((d,i)=>d!==$('mix').children[i]))$('mix').replaceChildren(...rows);
   document.querySelectorAll('[data-ch]').forEach(b=>{const m=!!chan(+b.dataset.ch).m;b.textContent=m?'מושתקת':'השתקה';b.ariaPressed=String(m)})}
 function ring(r,midi,t,vol,dead){const old=P.v[r];if(old)off(old,t);const p=pluck(midi),src=ac.createBufferSource(),g=ac.createGain();src.buffer=p.b;src.playbackRate.value=p.rate;g.gain.setValueAtTime(vol,t);
@@ -775,8 +787,8 @@ $('go').onclick=()=>P?stop():start_();$('fab').onclick=()=>P?stop():start_(true)
 // a mouse or finger press leaves no button focused, so the space bar keeps meaning play
 document.querySelector('footer').addEventListener('click',e=>{if(e.detail&&e.target.closest('button'))document.activeElement?.blur()});
 for(const i of['loop','met'])$(i).onclick=()=>{$(i).ariaPressed=String($(i).ariaPressed!=='true');mixer()};
-$('mx').onclick=()=>{const o=$('mix').hidden;$('mix').hidden=!o;$('mx').ariaPressed=String(o);mixer()};
-const speed=v=>{$('speed').value=v;$('sp').textContent=$('speed').value+'%'};
+const showMix=o=>{$('mix').hidden=!o;$('mx').ariaPressed=String(o);mixer()};$('mx').onclick=()=>showMix($('mix').hidden);
+const speed=v=>{$('speed').value=v;$('sp').textContent=$('speed').value+'%';$('speed').style.setProperty('--p',fillTo($('speed')))};speed(100);
 $('speed').oninput=()=>speed($('speed').value);$('slow').onclick=()=>speed(+$('speed').value-5);$('fast').onclick=()=>speed(+$('speed').value+5);
 $('ra').onclick=()=>mark(0);$('rb').onclick=()=>mark(1);$('rx').onclick=()=>{R=null;again();clip();drawAll()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
